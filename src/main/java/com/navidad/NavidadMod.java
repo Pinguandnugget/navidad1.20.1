@@ -1,7 +1,9 @@
 package com.navidad;
 
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.Block;
@@ -30,6 +32,9 @@ public class NavidadMod {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
 
+    private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, ID);
+    public static final RegistryObject<MobEffect> MALDICION = EFFECTS.register("maldicion", CurseEffect::new);
+
     public static final RegistryObject<Item> ESTRELLA = item("estrella_navidad");
     public static final RegistryObject<Item> COPO = item("copo_nieve");
     public static final RegistryObject<Item> TICKET_N = item("ticket_n");
@@ -50,6 +55,17 @@ public class NavidadMod {
             () -> EntityType.Builder.<Krampus>of(Krampus::new, MobCategory.MONSTER)
                     .sized(1.3F, 3.4F).clientTrackingRange(12).fireImmune().build("krampus"));
 
+    public static final RegistryObject<EntityType<DuendeMalo>> DUENDE_MALO = ENTITIES.register("duende_malo",
+            () -> EntityType.Builder.<DuendeMalo>of(DuendeMalo::new, MobCategory.MONSTER)
+                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("duende_malo"));
+    public static final RegistryObject<EntityType<NpcEntity>> DUENDE_BUENO = npc("duende_bueno", 1.2F);
+    public static final RegistryObject<EntityType<NpcEntity>> MERCADER = npc("mercader", 1.95F);
+
+    private static RegistryObject<EntityType<NpcEntity>> npc(String name, float height) {
+        return ENTITIES.register(name, () -> EntityType.Builder.<NpcEntity>of(NpcEntity::new, MobCategory.MISC)
+                .sized(0.6F, height).clientTrackingRange(8).build(name));
+    }
+
     private static RegistryObject<Item> item(String name) {
         return ITEMS.register(name, () -> new Item(new Item.Properties().rarity(Rarity.RARE).fireResistant()));
     }
@@ -59,7 +75,13 @@ public class NavidadMod {
         ITEMS.register(bus);
         BLOCKS.register(bus);
         ENTITIES.register(bus);
-        bus.addListener((EntityAttributeCreationEvent e) -> e.put(KRAMPUS.get(), Krampus.createAttributes().build()));
+        EFFECTS.register(bus);
+        bus.addListener((EntityAttributeCreationEvent e) -> {
+            e.put(KRAMPUS.get(), Krampus.createAttributes().build());
+            e.put(DUENDE_MALO.get(), DuendeMalo.attributes().build());
+            e.put(DUENDE_BUENO.get(), PathfinderMob.createMobAttributes().build());
+            e.put(MERCADER.get(), PathfinderMob.createMobAttributes().build());
+        });
         Net.register();
         MinecraftForge.EVENT_BUS.register(EventManager.class);
         MinecraftForge.EVENT_BUS.register(Commands_.class);

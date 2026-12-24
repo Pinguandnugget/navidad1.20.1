@@ -12,7 +12,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -20,10 +19,7 @@ import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -116,25 +112,11 @@ public class Krampus extends Monster {
     }
 
     private void summonElves(ServerLevel sl, int count) {
-        int alive = sl.getEntitiesOfClass(Zombie.class, getBoundingBox().inflate(40), z -> z.getTags().contains("nav_duende")).size();
+        int alive = sl.getEntitiesOfClass(DuendeMalo.class, getBoundingBox().inflate(40)).size();
         for (int i = alive; i < count; i++) {
             BlockPos pos = blockPosition().offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3);
-            Zombie z = EntityType.ZOMBIE.spawn(sl, pos, MobSpawnType.EVENT);
-            if (z == null) continue;
-            z.setBaby(true);
-            z.addTag("nav_duende");
-            z.setCustomName(Component.literal("Duende malvado"));
-            z.setItemSlot(EquipmentSlot.HEAD, dyed(Items.LEATHER_HELMET));
-            z.setItemSlot(EquipmentSlot.CHEST, dyed(Items.LEATHER_CHESTPLATE));
-            z.setDropChance(EquipmentSlot.HEAD, 0);
-            z.setDropChance(EquipmentSlot.CHEST, 0);
+            NavidadMod.DUENDE_MALO.get().spawn(sl, pos, MobSpawnType.EVENT);
         }
-    }
-
-    private static ItemStack dyed(net.minecraft.world.item.Item item) {
-        ItemStack s = new ItemStack(item);
-        s.getOrCreateTagElement("display").putInt("color", 0x228B22);
-        return s;
     }
 
     @Override

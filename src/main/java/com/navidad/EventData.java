@@ -2,6 +2,9 @@ package com.navidad;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -22,6 +25,12 @@ public class EventData extends SavedData {
     public int giftsPerWave = 12;
     public int radius = 30;
     public boolean bossMobs = true;
+    /** 36 tradeos por 3 casillas (precio, precio 2, premio). */
+    public final ItemStack[] trades = new ItemStack[108];
+
+    public EventData() {
+        java.util.Arrays.fill(trades, ItemStack.EMPTY);
+    }
 
     public static EventData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(EventData::load, EventData::new, NavidadMod.ID);
@@ -43,6 +52,12 @@ public class EventData extends SavedData {
         d.giftsPerWave = t.getInt("gifts");
         d.radius = t.getInt("radius");
         d.bossMobs = t.getBoolean("bossMobs");
+        ListTag list = t.getList("trades", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag e = list.getCompound(i);
+            int slot = e.getInt("i");
+            if (slot >= 0 && slot < d.trades.length) d.trades[slot] = ItemStack.of(e.getCompound("item"));
+        }
         return d;
     }
 
@@ -62,6 +77,15 @@ public class EventData extends SavedData {
         t.putInt("gifts", giftsPerWave);
         t.putInt("radius", radius);
         t.putBoolean("bossMobs", bossMobs);
+        ListTag list = new ListTag();
+        for (int i = 0; i < trades.length; i++) {
+            if (trades[i].isEmpty()) continue;
+            CompoundTag e = new CompoundTag();
+            e.putInt("i", i);
+            e.put("item", trades[i].save(new CompoundTag()));
+            list.add(e);
+        }
+        t.put("trades", list);
         return t;
     }
 }

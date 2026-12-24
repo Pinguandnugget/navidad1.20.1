@@ -18,6 +18,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
@@ -189,8 +191,9 @@ public class EventManager {
         if (o != null) sb.getOrCreatePlayerScore(player.getScoreboardName(), o).add(1);
 
         // extras independientes del premio normal: 50% copos (1 a 3) y 1% estrella
-        if (level.random.nextFloat() < 0.50F) drop(level, pos, NavidadMod.COPO.get(), 1 + level.random.nextInt(3));
-        if (level.random.nextFloat() < 0.01F) {
+        boolean cursed = player.hasEffect(NavidadMod.MALDICION.get());
+        if (!cursed && level.random.nextFloat() < 0.50F) drop(level, pos, NavidadMod.COPO.get(), 1 + level.random.nextInt(3));
+        if (!cursed && level.random.nextFloat() < 0.01F) {
             drop(level, pos, NavidadMod.ESTRELLA.get(), 1);
             broadcast(level, "★ " + player.getScoreboardName() + " encontró una ESTRELLA NAVIDEÑA", ChatFormatting.YELLOW);
         }
@@ -203,6 +206,12 @@ public class EventManager {
             return;
         }
         if (tryTicket(level, d, player)) return;
+
+        // con la maldicion, la mitad de las veces el regalo trae algo malo
+        if (player.hasEffect(NavidadMod.MALDICION.get()) && level.random.nextFloat() < 0.5F) {
+            badGift(level, d, player, pos);
+            return;
+        }
 
         RandomSource r = level.random;
         int roll = r.nextInt(7); // 30 / 20 / 10 / 10 repartidos en proporcion
@@ -220,6 +229,16 @@ public class EventManager {
         } else {
             spawnMob(level, d, BlockPos.containing(pos));
         }
+    }
+
+    private static void badGift(ServerLevel level, EventData d, ServerPlayer player, Vec3 pos) {
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y + 0.6, pos.z, 40, 0.4, 0.4, 0.4, 0.05);
+        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WITCH_CELEBRATE, SoundSource.HOSTILE, 1F, 0.8F);
+        int r = level.random.nextInt(5);
+        if (r == 0) player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200));
+        else if (r == 1) player.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+        else if (r == 2) NavidadMod.DUENDE_MALO.get().spawn(level, BlockPos.containing(pos), MobSpawnType.EVENT);
+        else spawnMob(level, d, BlockPos.containing(pos));
     }
 
     private static boolean tryTicket(ServerLevel level, EventData d, ServerPlayer player) {
@@ -247,6 +266,8 @@ public class EventManager {
             else if (rare == 1) type = EntityType.WARDEN;
             else if (rare == 2) type = EntityType.ELDER_GUARDIAN;
         }
+        // los duendes malos reemplazan a los zombies y salen mas seguido
+        if (type == EntityType.ZOMBIE || r.nextFloat() < 0.3F) type = NavidadMod.DUENDE_MALO.get();
         Entity e = type.spawn(level, pos, MobSpawnType.EVENT);
         if (e instanceof PiglinBrute brute) brute.setImmuneToZombification(true);
         if (e instanceof Hoglin hoglin) hoglin.setImmuneToZombification(true);

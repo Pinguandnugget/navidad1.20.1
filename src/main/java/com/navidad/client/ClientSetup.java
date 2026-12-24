@@ -5,6 +5,10 @@ import com.mojang.math.Axis;
 import com.navidad.GiftEntity;
 import com.navidad.Krampus;
 import com.navidad.NavidadMod;
+import com.navidad.NpcEntity;
+import net.minecraft.client.model.VillagerModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -36,6 +40,30 @@ public class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(NavidadMod.GIFT.get(), GiftRenderer::new);
         e.registerEntityRenderer(NavidadMod.KRAMPUS.get(), KrampusRenderer::new);
+        // apariencias provisionales hasta tener los bbmodel
+        e.registerEntityRenderer(NavidadMod.DUENDE_MALO.get(), ZombieRenderer::new);
+        e.registerEntityRenderer(NavidadMod.DUENDE_BUENO.get(), ctx -> new NpcRenderer(ctx, 0.6F));
+        e.registerEntityRenderer(NavidadMod.MERCADER.get(), ctx -> new NpcRenderer(ctx, 1.0F));
+    }
+
+    private static class NpcRenderer extends MobRenderer<NpcEntity, VillagerModel<NpcEntity>> {
+        private static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/villager/villager.png");
+        private final float size;
+
+        NpcRenderer(EntityRendererProvider.Context ctx, float size) {
+            super(ctx, new VillagerModel<>(ctx.bakeLayer(ModelLayers.VILLAGER)), 0.4F);
+            this.size = size;
+        }
+
+        @Override
+        protected void scale(NpcEntity e, PoseStack pose, float partial) {
+            pose.scale(size, size, size);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(NpcEntity e) {
+            return TEXTURE;
+        }
     }
 
     private static class GiftRenderer extends EntityRenderer<GiftEntity> {
