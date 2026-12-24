@@ -75,9 +75,10 @@ public class NpcEntity extends PathfinderMob implements Animated {
             say(player, "Vuelve en " + ((ready - now) / 1200 + 1) + " min, estoy envolviendo más regalos.");
             return;
         }
-        // 10 minutos de espera por jugador, le toque o no
-        player.getPersistentData().putLong(COOLDOWN, now + 12000);
-        if (random.nextFloat() < 0.35F) {
+        // espera por jugador, le toque o no
+        EventData cfg = EventData.get(player.serverLevel().getServer());
+        player.getPersistentData().putLong(COOLDOWN, now + cfg.getInt("duende_espera") * 1200L);
+        if (random.nextFloat() * 100 < cfg.get("duende_regalo")) {
             GiftEntity gift = NavidadMod.GIFT.get().create(level());
             if (gift == null) return;
             gift.setVariant(random.nextInt(6));

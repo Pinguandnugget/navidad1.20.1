@@ -12,7 +12,9 @@ public class CurseEffect extends MobEffect {
 
     @Override
     public void applyEffectTick(LivingEntity entity, int amplifier) {
-        entity.hurt(entity.damageSources().wither(), 1.0F);
+        if (entity.level().getServer() == null) return;
+        float damage = (float) EventData.get(entity.level().getServer()).get("maldicion_danio");
+        if (damage > 0) entity.hurt(entity.damageSources().wither(), damage);
     }
 
     @Override

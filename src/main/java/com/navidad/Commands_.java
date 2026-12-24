@@ -1,6 +1,5 @@
 package com.navidad;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -52,17 +51,10 @@ public class Commands_ {
                         .then(literal("editar").executes(c -> edit(c, 1))
                                 .then(argument("pagina", IntegerArgumentType.integer(1, TradeEditor.PAGES))
                                         .executes(c -> edit(c, IntegerArgumentType.getInteger(c, "pagina"))))))
-                .then(literal("config")
-                        .then(literal("duracion").then(argument("min", IntegerArgumentType.integer(20, 600)).executes(c ->
-                                run(c, "Duración guardada", (l, d) -> d.durationMin = IntegerArgumentType.getInteger(c, "min")))))
-                        .then(literal("intervalo").then(argument("min", IntegerArgumentType.integer(1, 60)).executes(c ->
-                                run(c, "Intervalo guardado", (l, d) -> d.intervalMin = IntegerArgumentType.getInteger(c, "min")))))
-                        .then(literal("regalos").then(argument("n", IntegerArgumentType.integer(1, 40)).executes(c ->
-                                run(c, "Cantidad guardada", (l, d) -> d.giftsPerWave = IntegerArgumentType.getInteger(c, "n")))))
-                        .then(literal("radio").then(argument("r", IntegerArgumentType.integer(5, 48)).executes(c ->
-                                run(c, "Radio guardado", (l, d) -> d.radius = IntegerArgumentType.getInteger(c, "r")))))
-                        .then(literal("jefes_en_regalos").then(argument("si", BoolArgumentType.bool()).executes(c ->
-                                run(c, "Guardado", (l, d) -> d.bossMobs = BoolArgumentType.getBool(c, "si")))))));
+                .then(literal("menu").executes(c -> {
+                    Net.openMenu(c.getSource().getPlayerOrException());
+                    return 1;
+                })));
     }
 
     private static int place(CommandContext<CommandSourceStack> c, EntityType<NpcEntity> type) {

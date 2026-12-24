@@ -8,5 +8,7 @@
  "effect.navidad.maldicion": "Maldición del duende",
  "entity.navidad.duende_malo": "Duende malvado",
  "entity.navidad.duende_bueno": "Duende bueno",
- "entity.navidad.mercader": "Mercader navideño"
+ "entity.navidad.mercader": "Mercader navideño",
+ "key.navidad.menu": "Menú de administrador",
+ "key.categories.navidad": "Evento de Navidad"
 }

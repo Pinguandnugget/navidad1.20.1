@@ -1,6 +1,11 @@
 package com.navidad;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.level.ServerLevelAccessor;
+import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
@@ -71,8 +76,10 @@ public class Krampus extends Monster {
             sl.sendParticles(furious() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SNOWFLAKE,
                     getX(), getY() + 1.8, getZ(), 4, 0.8, 1.4, 0.8, 0.02);
         }
-        int every = furious() ? 100 : 160;
-        if (++timer == every - 30) {
+        EventData cfg = EventData.get(sl.getServer());
+        int every = cfg.getInt("jefe_habilidad") * 20;
+        if (furious()) every = every * 5 / 8;
+        if (++timer == Math.max(1, every - 30)) {
             // aviso antes de cada ataque
             sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 0.2, getZ(), 150, 4, 0.1, 4, 0.01);
             playSound(SoundEvents.EVOKER_PREPARE_ATTACK, 3.0F, 0.6F);
@@ -88,12 +95,12 @@ public class Krampus extends Monster {
                 playSound(SoundEvents.GLASS_BREAK, 3.0F, 0.5F);
                 for (ServerPlayer p : near) {
                     if (p.distanceToSqr(this) < 81) {
-                        p.hurt(damageSources().freeze(), 10);
+                        p.hurt(damageSources().freeze(), (float) cfg.get("jefe_nova"));
                         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
                     }
                 }
             }
-            case 1 -> summonElves(sl, Math.min(8, 2 + near.size() / 2));
+            case 1 -> summonElves(sl, Math.min(cfg.getInt("jefe_duendes"), 2 + near.size() / 2));
             case 2 -> { // salto
                 teleportTo(victim.getX(), victim.getY(), victim.getZ());
                 sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(), 60, 1, 1.5, 1, 0.05);
@@ -123,7 +130,21 @@ public class Krampus extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         // /kill y el vacio no se reducen
         boolean absolute = source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
-        return super.hurt(source, absolute ? amount : amount * 0.55F);
+        float factor = 1F;
+        if (!absolute && level().getServer() != null) {
+            double health = EventData.get(level().getServer()).get("jefe_vida");
+            if (health > 1024) factor = (float) (1024 / health);
+        }
+        return super.hurt(source, amount * factor);
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
+                                        @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
+        SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, tag);
+        Stats.krampus(this, EventData.get(level.getLevel().getServer()));
+        setHealth(getMaxHealth());
+        return result;
     }
 
     @Override

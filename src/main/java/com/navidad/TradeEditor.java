@@ -1,6 +1,7 @@
 package com.navidad;
 
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -34,7 +35,11 @@ public class TradeEditor extends ChestMenu {
         SimpleContainer grid = new SimpleContainer(54);
         for (int row = 0; row < 6; row++) {
             for (int c = 0; c < 9; c++) {
-                if (c == 2 || c == 4 || c == 7) {
+                if (c == 4 && row >= 4) {
+                    ItemStack button = new ItemStack(row == 5 ? Items.LIME_CONCRETE : Items.RED_CONCRETE);
+                    button.setHoverName(Component.literal(row == 5 ? "§a§lACEPTAR" : "§c§lCANCELAR"));
+                    grid.setItem(row * 9 + c, button);
+                } else if (c == 2 || c == 4 || c == 7) {
                     ItemStack pane = new ItemStack(c == 4 ? Items.BLACK_STAINED_GLASS_PANE : Items.LIME_STAINED_GLASS_PANE);
                     pane.setHoverName(Component.literal(c == 4 ? " " : "->"));
                     grid.setItem(row * 9 + c, pane);
@@ -55,6 +60,15 @@ public class TradeEditor extends ChestMenu {
             return;
         }
         int column = slot % 9;
+        if (player instanceof ServerPlayer sp && type == ClickType.PICKUP && (slot == 49 || slot == 40)) {
+            if (slot == 49) save(sp);
+            // cerrar despues de terminar de procesar el clic
+            sp.server.tell(new TickTask(sp.server.getTickCount(), () -> {
+                sp.closeContainer();
+                Net.openMenu(sp);
+            }));
+            return;
+        }
         if (column == 2 || column == 4 || column == 7 || type != ClickType.PICKUP) return;
         ItemStack held = getCarried();
         ItemStack now = grid.getItem(slot);
@@ -88,17 +102,15 @@ public class TradeEditor extends ChestMenu {
         return slot.container != grid;
     }
 
-    @Override
-    public void removed(Player player) {
-        super.removed(player);
-        if (!(player instanceof ServerPlayer sp)) return;
-        EventData data = EventData.get(sp.serverLevel().getServer());
+    private void save(ServerPlayer sp) {
+        EventData data = EventData.get(sp.server);
         for (int row = 0; row < 6; row++) {
             for (int k = 0; k < COLUMNS.length; k++) {
                 data.trades[page * 36 + row * 6 + k] = grid.getItem(row * 9 + COLUMNS[k]).copy();
             }
         }
         data.setDirty();
-        sp.sendSystemMessage(Component.literal("Tradeos guardados"));
+        Shop.refresh();
+        sp.sendSystemMessage(Component.literal("§aTradeos guardados: el mercader ya los tiene"));
     }
 }

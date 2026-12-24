@@ -55,15 +55,18 @@ public class DuendeMalo extends Zombie implements Animated {
                                         @Nullable SpawnGroupData data, @Nullable CompoundTag tag) {
         SpawnGroupData result = super.finalizeSpawn(level, difficulty, reason, data, tag);
         setBaby(false);
+        Stats.elf(this, EventData.get(level.getLevel().getServer()));
+        setHealth(getMaxHealth());
         return result;
     }
 
     @Override
     public boolean doHurtTarget(Entity target) {
         level().broadcastEntityEvent(this, ATTACK);
+        int seconds = level().getServer() == null ? 0 : EventData.get(level().getServer()).getInt("maldicion_seg");
         boolean hit = super.doHurtTarget(target);
-        if (hit && target instanceof LivingEntity living) {
-            living.addEffect(new MobEffectInstance(NavidadMod.MALDICION.get(), 600), this);
+        if (hit && seconds > 0 && target instanceof LivingEntity living) {
+            living.addEffect(new MobEffectInstance(NavidadMod.MALDICION.get(), seconds * 20), this);
             if (random.nextFloat() < 0.25F) level().broadcastEntityEvent(this, LAUGH);
         }
         return hit;

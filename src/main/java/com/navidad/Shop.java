@@ -11,9 +11,18 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 
 import javax.annotation.Nullable;
+import net.minecraft.world.inventory.MerchantMenu;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /** Una tienda por jugador, para que varios puedan comerciar a la vez. */
 public class Shop implements Merchant {
+    private static final Set<Shop> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
+
     private Player customer;
     private MerchantOffers offers;
 
@@ -40,6 +49,20 @@ public class Shop implements Merchant {
         }
         Shop shop = new Shop(player, offers);
         shop.openTradingScreen(player, Component.literal("Mercader navideño"), 1);
+        OPEN.add(shop);
+    }
+
+    /** Reabre las tiendas abiertas para que muestren los tradeos nuevos. */
+    public static void refresh() {
+        List<ServerPlayer> buying = new ArrayList<>();
+        for (Shop shop : OPEN) {
+            if (shop.customer instanceof ServerPlayer p && p.containerMenu instanceof MerchantMenu) buying.add(p);
+        }
+        OPEN.clear();
+        for (ServerPlayer p : buying) {
+            p.closeContainer();
+            open(p);
+        }
     }
 
     @Override
