@@ -89,5 +89,6 @@ public class NavidadMod {
         MinecraftForge.EVENT_BUS.register(CineGuard.class);
         MinecraftForge.EVENT_BUS.register(KrampusGuard.class);
         MinecraftForge.EVENT_BUS.register(Totems.class);
+        MinecraftForge.EVENT_BUS.register(GiftHouses.class);
     }
 }

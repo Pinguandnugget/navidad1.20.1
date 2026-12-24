@@ -47,6 +47,7 @@ public final class Settings {
             new Def("premios", "oro_diamantes", "Dorado: diamantes", 8, 0, 64),
             new Def("premios", "oro_netherite", "Dorado: scrap netherite", 2, 0, 64),
             new Def("premios", "oro_manzanas", "Dorado: manzanas encantadas", 1, 0, 64),
+            new Def("premios", "casa_prob", "Regalo en casas %", 50, 0, 100),
             new Def("premios", "peso_mobs", "Peso de \"sale un mob\"", 10, 0, 10000));
 
     private Settings() {

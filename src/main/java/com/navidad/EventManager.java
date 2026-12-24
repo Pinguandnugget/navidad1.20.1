@@ -113,7 +113,8 @@ public class EventManager {
     }
 
     public static void clearGifts(ServerLevel level) {
-        List<Entity> gifts = new ArrayList<>(level.getEntities(NavidadMod.GIFT.get(), e -> true));
+        List<Entity> gifts = new ArrayList<>(level.getEntities(NavidadMod.GIFT.get(),
+                e -> !e.getTags().contains(GiftHouses.TAG)));
         gifts.forEach(Entity::discard);
     }
 
@@ -157,7 +158,8 @@ public class EventManager {
     public static void wave(ServerLevel level, EventData d) {
         d.wave++;
         d.setDirty();
-        if (level.getEntities(NavidadMod.GIFT.get(), e -> true).size() >= d.getInt("max_regalos")) return;
+        if (level.getEntities(NavidadMod.GIFT.get(), e -> !e.getTags().contains(GiftHouses.TAG)).size()
+                >= d.getInt("max_regalos")) return;
         RandomSource r = level.random;
         for (int i = 0; i < d.getInt("regalos"); i++) spawnGift(level, d, r.nextInt(6));
         boolean golden = d.getInt("dorado_cada") > 0 && d.wave % d.getInt("dorado_cada") == 0;
