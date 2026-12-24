@@ -76,6 +76,7 @@ public class NavidadMod {
         BLOCKS.register(bus);
         ENTITIES.register(bus);
         EFFECTS.register(bus);
+        Totems.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(KRAMPUS.get(), Krampus.createAttributes().build());
             e.put(DUENDE_MALO.get(), DuendeMalo.attributes().build());
@@ -87,5 +88,6 @@ public class NavidadMod {
         MinecraftForge.EVENT_BUS.register(Commands_.class);
         MinecraftForge.EVENT_BUS.register(CineGuard.class);
         MinecraftForge.EVENT_BUS.register(KrampusGuard.class);
+        MinecraftForge.EVENT_BUS.register(Totems.class);
     }
 }
