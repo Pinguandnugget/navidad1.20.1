@@ -188,6 +188,13 @@ public class EventManager {
         Objective o = sb.getObjective(TOP);
         if (o != null) sb.getOrCreatePlayerScore(player.getScoreboardName(), o).add(1);
 
+        // extras independientes del premio normal: 50% copos (1 a 3) y 1% estrella
+        if (level.random.nextFloat() < 0.50F) drop(level, pos, NavidadMod.COPO.get(), 1 + level.random.nextInt(3));
+        if (level.random.nextFloat() < 0.01F) {
+            drop(level, pos, NavidadMod.ESTRELLA.get(), 1);
+            broadcast(level, "★ " + player.getScoreboardName() + " encontró una ESTRELLA NAVIDEÑA", ChatFormatting.YELLOW);
+        }
+
         if (variant == NavidadMod.GOLDEN) {
             drop(level, pos, Items.DIAMOND, 8);
             drop(level, pos, Items.NETHERITE_SCRAP, 2);
