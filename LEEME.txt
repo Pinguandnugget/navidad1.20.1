@@ -1,0 +1,15 @@
+COMPILAR (necesita internet)
+ PC: instala JDK 17 y Gradle 8.1.1; dentro de esta carpeta ejecuta:  gradle build
+ GitHub: sube TODO el contenido (incluida la carpeta .github) a un repositorio;
+         en la pestaña Actions descarga el artefacto "navidad-mod".
+El .jar sale en build/libs/ y va en la carpeta mods/ del SERVIDOR y de CADA jugador (Forge 1.20.1).
+Quita el datapack anterior. El resource pack anterior ya no hace falta.
+
+COMANDOS (operador)
+ /navidad iniciar     párate en el centro; empieza el evento (3 h 30)
+ /navidad detener
+ /navidad oleada | jefe | show        (para probar cada parte)
+ /navidad reiniciar_tickets
+ /navidad config duracion|intervalo|regalos|radio <n>
+ /navidad config jefes_en_regalos true|false
+ /give @s navidad:ticket_n   (ticket_z, estrella_navidad, copo_nieve)
