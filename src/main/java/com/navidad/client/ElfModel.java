@@ -132,7 +132,7 @@ public class ElfModel<T extends Mob> extends EntityModel<T> {
         }
         Key p0 = k.get(Math.max(0, i - 1)), p3 = k.get(Math.min(k.size() - 1, i + 2));
         return new float[]{spline(f, p0.x(), p1.x(), p2.x(), p3.x()),
-                spline(f, p0.y(), p1.y(), p2.y(), p3.y()), spline(f, p0.z(), p1.z(), p2.z())};
+                spline(f, p0.y(), p1.y(), p2.y(), p3.y()), spline(f, p0.z(), p1.z(), p2.z(), p3.z())};
     }
 
     private static float spline(float f, float a, float b, float c, float d) {
