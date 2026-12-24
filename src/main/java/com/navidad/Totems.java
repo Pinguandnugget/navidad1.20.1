@@ -188,12 +188,14 @@ public class Totems {
 
     private static void protectNearby(ServerPlayer source) {
         for (ServerPlayer other : source.serverLevel().players()) {
-            if (other == source || other.isSpectator()
+            if (other.isSpectator()
                     || other.distanceToSqr(source) > SHIELD_RANGE * SHIELD_RANGE) continue;
             persisted(other).putInt(SHIELDS, SHIELD_AMOUNT);
             persisted(other).putString(SHIELD_OWNER, source.getScoreboardName());
             sync(other, true);
-            other.sendSystemMessage(Component.translatable("totem.navidad.aviso", source.getScoreboardName()));
+            other.sendSystemMessage(other == source
+                    ? Component.translatable("totem.navidad.aviso_propio")
+                    : Component.translatable("totem.navidad.aviso", source.getScoreboardName()));
         }
     }
 

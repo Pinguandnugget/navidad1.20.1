@@ -32,5 +32,6 @@
  "item.navidad.totem_reno_escarcha.desc0": "Al popear: te teletransporta al azar (10 bloques)",
  "item.navidad.totem_santa_en_reno": "Totem de Santa en Reno",
  "item.navidad.totem_santa_en_reno.desc0": "Al popear: protege con x3 totems",
- "item.navidad.totem_santa_en_reno.desc1": "a los jugadores cercanos (16 bloques)"
+ "item.navidad.totem_santa_en_reno.desc1": "a ti y a los jugadores cercanos (16 bloques)",
+ "totem.navidad.aviso_propio": "Tu Santa en reno te protege con x3 totems"
 }

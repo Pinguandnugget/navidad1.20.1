@@ -32,5 +32,6 @@
  "item.navidad.totem_reno_escarcha.desc0": "On pop: random teleport (10 blocks)",
  "item.navidad.totem_santa_en_reno": "Santa on Reindeer Totem",
  "item.navidad.totem_santa_en_reno.desc0": "On pop: gives x3 totem protection",
- "item.navidad.totem_santa_en_reno.desc1": "to nearby players (16 blocks)"
+ "item.navidad.totem_santa_en_reno.desc1": "to you and nearby players (16 blocks)",
+ "totem.navidad.aviso_propio": "Your Santa on Reindeer protects you with x3 totems"
 }
