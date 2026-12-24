@@ -21,6 +21,7 @@ import java.util.WeakHashMap;
 
 /** Una tienda por jugador, para que varios puedan comerciar a la vez. */
 public class Shop implements Merchant {
+    public static final String TITLE = "Mercader navideño";
     private static final Set<Shop> OPEN = Collections.newSetFromMap(new WeakHashMap<>());
 
     private Player customer;
@@ -48,7 +49,7 @@ public class Shop implements Merchant {
             return;
         }
         Shop shop = new Shop(player, offers);
-        shop.openTradingScreen(player, Component.literal("Mercader navideño"), 1);
+        shop.openTradingScreen(player, Component.literal(TITLE), 1);
         OPEN.add(shop);
     }
 
