@@ -131,8 +131,12 @@ public class ElfModel<T extends Mob> extends EntityModel<T> {
             return new float[]{Mth.lerp(f, p1.x(), p2.x()), Mth.lerp(f, p1.y(), p2.y()), Mth.lerp(f, p1.z(), p2.z())};
         }
         Key p0 = k.get(Math.max(0, i - 1)), p3 = k.get(Math.min(k.size() - 1, i + 2));
-        return new float[]{Mth.catmullrom(f, p0.x(), p1.x(), p2.x(), p3.x()),
-                Mth.catmullrom(f, p0.y(), p1.y(), p2.y(), p3.y()), Mth.catmullrom(f, p0.z(), p1.z(), p2.z())};
+        return new float[]{spline(f, p0.x(), p1.x(), p2.x(), p3.x()),
+                spline(f, p0.y(), p1.y(), p2.y(), p3.y()), spline(f, p0.z(), p1.z(), p2.z())};
+    }
+
+    private static float spline(float f, float a, float b, float c, float d) {
+        return 0.5F * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f * f * f);
     }
 
     private float[] pose(String bone, String channel) {
