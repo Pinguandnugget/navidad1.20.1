@@ -55,6 +55,11 @@ public class ElfoCine extends Screen {
     private static final float LAND = 4.5F, JUMP = 5.8F, ON_GROUND = 6.9F, TALK = 8.6F;
     private static final SoundEvent VOICE = SoundEvent.createVariableRangeEvent(new ResourceLocation(NavidadMod.ID, "elfo_voz"));
 
+    // cuadros del cartel final "Salva la Navidad"
+    private static final float FRAME_TIME = 0.1F, TITLE_TIME = 9F;
+    private static final ResourceLocation[] TITLE_IN = frames("in", 6);
+    private static final ResourceLocation[] TITLE_LOOP = frames("loop", 16);
+
     private final float talkEnd;
     private long start = -1;
     private float last = -1;
@@ -172,7 +177,7 @@ public class ElfoCine extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         if (start < 0) start = System.currentTimeMillis();
         float t = (System.currentTimeMillis() - start) / 1000F;
-        float end = talkEnd + 6.5F;
+        float end = talkEnd + 3.4F + TITLE_TIME;
         if (t >= end) {
             onClose();
             return;
@@ -477,18 +482,27 @@ public class ElfoCine extends Screen {
         for (int i = 0; i < shown.size(); i++) g.drawString(font, shown.get(i), x + 10, y + 9 + i * 11, 0xFFFFFFFF, true);
     }
 
+    /** Cartel animado: primero la entrada (Krampus sube) y luego el bucle. Cada cuadro dura 0.1 s. */
     private void finalTitle(GuiGraphics g, float k) {
-        float grow = smooth(clamp(k / 0.6F));
-        if (grow < 0.05F) return;
-        float scale = Math.min(3.2F, width / 130F) * grow;
-        PoseStack pose = g.pose();
-        pose.pushPose();
-        pose.translate(width / 2F, height * 0.42F, 0);
-        pose.scale(scale, scale, 1);
-        g.drawCenteredString(font, "§lSALVA LA NAVIDAD", 0, -10, 0xFFFFD84D);
-        pose.scale(0.45F, 0.45F, 1);
-        g.drawCenteredString(font, "Recupera los regalos y derrota a Krampus", 0, 6, 0xFFFFFFFF);
-        pose.popPose();
+        int frame = (int) (k / FRAME_TIME);
+        ResourceLocation texture = frame < TITLE_IN.length ? TITLE_IN[frame]
+                : TITLE_LOOP[(frame - TITLE_IN.length) % TITLE_LOOP.length];
+        // las imagenes miden 512x256 (proporcion 2:1)
+        int w = (int) Math.min(width * 0.9F, height * 1.5F);
+        int h = w / 2;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.setColor(1F, 1F, 1F, clamp(k / 0.3F));
+        g.blit(texture, (width - w) / 2, (height - h) / 2, w, h, 0, 0, 512, 256, 512, 256);
+        g.setColor(1F, 1F, 1F, 1F);
+    }
+
+    private static ResourceLocation[] frames(String prefix, int count) {
+        ResourceLocation[] list = new ResourceLocation[count];
+        for (int i = 0; i < count; i++) {
+            list[i] = new ResourceLocation(NavidadMod.ID, "textures/gui/titulo/" + prefix + i + ".png");
+        }
+        return list;
     }
 
     /** Oculta la barra, corazones, etc. mientras corre la presentacion. */
