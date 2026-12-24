@@ -1,7 +1,10 @@
 package com.navidad.client;
 
 import com.navidad.DropEntry;
+import com.navidad.NavidadMod;
 import com.navidad.Net;
+import com.navidad.NoticeMessage;
+import com.navidad.NoticeType;
 import com.navidad.Settings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -23,10 +26,13 @@ import java.util.Locale;
 import java.util.Map;
 
 public class AdminScreen extends Screen {
-    private static final String[] TABS = {"evento", "jefe", "duendes", "mobs", "premios", "drops", "tradeos"};
-    private static final String[] TITLES = {"Evento", "Jefe", "Duendes", "Mobs", "Premios", "Drops", "Tradeos"};
+    private static final String[] TABS = {"evento", "jefe", "duendes", "mobs", "premios", "drops", "tradeos", "avisos"};
+    private static final String[] TITLES = {"Evento", "Jefe", "Duendes", "Mobs", "Premios", "Drops", "Tradeos", "Avisos"};
     private static final int PER_PAGE = 6;
     private static String tab = "evento";
+    // se conservan al cerrar el menu
+    private static NoticeType noticeType = NoticeType.VERDE;
+    private static String noticeTitle = "", noticeText = "";
 
     private static class Row {
         ItemStack stack;
@@ -102,10 +108,11 @@ public class AdminScreen extends Screen {
     @Override
     protected void init() {
         int x = left();
-        int tabWidth = 310 / TABS.length;
+        int tabWidth = Math.min(44, (width - 4) / TABS.length);
+        int tabStart = width / 2 - tabWidth * TABS.length / 2;
         for (int i = 0; i < TABS.length; i++) {
             String id = TABS[i];
-            button((tab.equals(id) ? "§e" : "") + TITLES[i], x + i * tabWidth, 16, tabWidth, () -> {
+            button((tab.equals(id) ? "§e" : "") + TITLES[i], tabStart + i * tabWidth, 16, tabWidth, () -> {
                 tab = id;
                 error = "";
                 rebuildWidgets();
@@ -119,6 +126,7 @@ public class AdminScreen extends Screen {
         }
 
         if (tab.equals("drops")) initDrops(x);
+        if (tab.equals("avisos")) initNotices(x);
         if (tab.equals("tradeos")) {
             for (int i = 1; i <= 3; i++) {
                 int n = i;
@@ -182,6 +190,61 @@ public class AdminScreen extends Screen {
             if (!held.isEmpty()) addRow(held.copyWithCount(1));
         });
         button("+ Fila vacía", x + 196, 170, 114, () -> addRow(ItemStack.EMPTY));
+    }
+
+    private void initNotices(int x) {
+        for (NoticeType type : NoticeType.values()) {
+            button("", x + 2 + type.ordinal() * 34, 51, 32, () -> noticeType = type);
+        }
+        field(x, 100, NoticeType.MAX_TITLE, noticeTitle, s -> noticeTitle = s);
+        field(x, 130, NoticeType.MAX_TEXT, noticeText, s -> noticeText = s);
+        button("Vista previa (solo yo)", x, 194, 150, () -> {
+            if (!noticeReady()) return;
+            onClose();
+            NoticeHud.add(noticeType, noticeTitle, noticeText);
+        });
+        button("§eEnviar a todos", x + 160, 194, 150, () -> {
+            if (!noticeReady()) return;
+            onClose();
+            Net.sendNotice(noticeType, noticeTitle, noticeText);
+        });
+    }
+
+    private void field(int x, int y, int max, String value, java.util.function.Consumer<String> save) {
+        EditBox e = new EditBox(font, x, y, 310, 16, Component.empty());
+        e.setMaxLength(max);
+        e.setValue(value);
+        e.setResponder(save);
+        addRenderableWidget(e);
+    }
+
+    private boolean noticeReady() {
+        if (noticeTitle.isBlank() && noticeText.isBlank()) {
+            error = "Escribe un título o un texto";
+            return false;
+        }
+        error = "";
+        return true;
+    }
+
+    /** Colores elegibles y como quedara el mensaje en el chat. */
+    private void renderNotices(GuiGraphics g, int x) {
+        ResourceLocation icons = new ResourceLocation(NavidadMod.ID, "textures/gui/aviso/iconos.png");
+        for (NoticeType type : NoticeType.values()) {
+            int bx = x + 2 + type.ordinal() * 34;
+            if (type == noticeType) g.fill(bx - 1, 50, bx + 33, 70, 0xFFFFFFFF);
+            g.fill(bx + 1, 52, bx + 31, 68, 0xFF000000 | type.paper);
+            g.blit(icons, bx + 8, 52, type.ordinal() * 16, 0, 16, 16, 144, 16);
+        }
+        g.drawString(font, "Color de la hoja", x, 40, 0xAAAAAA);
+        g.drawCenteredString(font, noticeType.name + ": " + noticeType.label, width / 2, 75, noticeType.title);
+        g.drawString(font, "Título", x, 89, 0xAAAAAA);
+        g.drawString(font, "Texto (usa | para saltar de línea)", x, 120, 0xAAAAAA);
+        g.fill(x, 150, x + 310, 191, 0x90000000);
+        var lines = font.split(NoticeMessage.build(noticeType, noticeTitle, noticeText), 302);
+        for (int i = 0; i < Math.min(4, lines.size()); i++) {
+            g.drawString(font, lines.get(i), x + 4, 152 + i * 10, 0xFFFFFF);
+        }
     }
 
     private void addRow(ItemStack stack) {
@@ -250,6 +313,7 @@ public class AdminScreen extends Screen {
         }
         if (!error.isEmpty()) g.drawCenteredString(font, error, width / 2, height - 34, 0xFF5555);
         super.render(g, mouseX, mouseY, partial);
+        if (tab.equals("avisos")) renderNotices(g, x);
     }
 
     @Override

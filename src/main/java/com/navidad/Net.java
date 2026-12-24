@@ -2,8 +2,10 @@ package com.navidad;
 
 import com.navidad.client.ElfoCine;
 import com.navidad.client.KrampusHud;
+import com.navidad.client.NoticeHud;
 import com.navidad.client.SkyShow;
 import com.navidad.client.TotemClient;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -24,7 +26,7 @@ import java.util.function.Supplier;
 
 public class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(NavidadMod.ID, "main"), () -> "9", "9"::equals, "9"::equals);
+            new ResourceLocation(NavidadMod.ID, "main"), () -> "10", "10"::equals, "10"::equals);
 
     /** tick < 0 apaga el show. */
     public record Show(BlockPos center, int tick) {
@@ -153,7 +155,55 @@ public class Net {
         CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), new Music(on));
     }
 
+    /** Cliente (menu) a servidor: enviar un aviso a todos. */
+    public record SendNotice(int type, String title, String text) {
+        void encode(FriendlyByteBuf b) {
+            b.writeVarInt(type);
+            b.writeUtf(title, NoticeType.MAX_TITLE);
+            b.writeUtf(text, NoticeType.MAX_TEXT);
+        }
+
+        static SendNotice decode(FriendlyByteBuf b) {
+            return new SendNotice(b.readVarInt(), b.readUtf(NoticeType.MAX_TITLE), b.readUtf(NoticeType.MAX_TEXT));
+        }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer p = ctx.get().getSender();
+                if (p == null || !p.hasPermissions(2) || title.isBlank() && text.isBlank()) return;
+                CHANNEL.send(PacketDistributor.ALL.noArg(), new Notice(type, title, text));
+                p.sendSystemMessage(Component.literal("Aviso enviado a todos").withStyle(ChatFormatting.GREEN));
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Servidor a cliente: llega el regalo con el aviso. */
+    public record Notice(int type, String title, String text) {
+        void encode(FriendlyByteBuf b) {
+            b.writeVarInt(type);
+            b.writeUtf(title, NoticeType.MAX_TITLE);
+            b.writeUtf(text, NoticeType.MAX_TEXT);
+        }
+
+        static Notice decode(FriendlyByteBuf b) {
+            return new Notice(b.readVarInt(), b.readUtf(NoticeType.MAX_TITLE), b.readUtf(NoticeType.MAX_TEXT));
+        }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> NoticeHud.add(NoticeType.byId(type), title, text)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    public static void sendNotice(NoticeType type, String title, String text) {
+        CHANNEL.sendToServer(new SendNotice(type.ordinal(), title, text));
+    }
+
     public static void register() {
+        CHANNEL.registerMessage(8, SendNotice.class, SendNotice::encode, SendNotice::decode, SendNotice::handle);
+        CHANNEL.registerMessage(9, Notice.class, Notice::encode, Notice::decode, Notice::handle);
         CHANNEL.registerMessage(7, Music.class, (m, b) -> b.writeBoolean(m.on()), b -> new Music(b.readBoolean()), Music::handle);
         CHANNEL.registerMessage(5, Pop.class, Pop::encode, Pop::decode, Pop::handle);
         CHANNEL.registerMessage(6, Shields.class, Shields::encode, Shields::decode, Shields::handle);

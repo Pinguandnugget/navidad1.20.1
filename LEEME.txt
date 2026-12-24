@@ -39,3 +39,9 @@ AUDIO DEL ELFO
  Empieza a sonar cuando el elfo comienza a hablar. Los tiempos de cada frase están
  en DURATION, dentro de client/ElfoCine.java.
  El modelo del elfo, el trineo y los renos se generan con: python3 tools/modelos.py
+
+AVISOS (menu de administrador, tecla N, pestaña Avisos)
+ Elige el color de la hoja, escribe titulo y texto ("|" = salto de linea) y pulsa "Enviar a todos".
+ "Vista previa" lo muestra solo a ti. La animacion no bloquea nada: se puede seguir jugando.
+ Sonido del redoble: assets/navidad/sounds/aviso_redoble.ogg
+ Texturas: python3 tools/aviso.py

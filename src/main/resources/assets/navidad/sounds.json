@@ -4,5 +4,8 @@
   },
   "elfo_voz": {
     "sounds": [ { "name": "navidad:elfo_voz", "stream": true } ]
+  },
+  "aviso_redoble": {
+    "sounds": [ { "name": "navidad:aviso_redoble" } ]
   }
 }
