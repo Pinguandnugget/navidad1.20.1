@@ -63,5 +63,6 @@ public class NavidadMod {
         Net.register();
         MinecraftForge.EVENT_BUS.register(EventManager.class);
         MinecraftForge.EVENT_BUS.register(Commands_.class);
+        MinecraftForge.EVENT_BUS.register(CineGuard.class);
     }
 }

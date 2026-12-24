@@ -1,0 +1,5 @@
+{
+  "elfo_voz": {
+    "sounds": [ { "name": "navidad:elfo_voz", "stream": true } ]
+  }
+}
