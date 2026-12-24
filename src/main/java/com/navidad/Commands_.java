@@ -7,6 +7,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -19,6 +20,8 @@ public class Commands_ {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(literal("navidad").requires(s -> s.hasPermission(2))
+                .then(literal("presentacion").executes(c -> cine(c, true))
+                        .then(literal("detener").executes(c -> cine(c, false))))
                 .then(literal("iniciar").executes(c -> run(c, "Evento iniciado", (l, d) ->
                         EventManager.start(l, BlockPos.containing(c.getSource().getPosition())))))
                 .then(literal("detener").executes(c -> run(c, "Evento detenido", (l, d) -> EventManager.stop(l))))
@@ -50,6 +53,16 @@ public class Commands_ {
                                 run(c, "Radio guardado", (l, d) -> d.radius = IntegerArgumentType.getInteger(c, "r")))))
                         .then(literal("jefes_en_regalos").then(argument("si", BoolArgumentType.bool()).executes(c ->
                                 run(c, "Guardado", (l, d) -> d.bossMobs = BoolArgumentType.getBool(c, "si")))))));
+    }
+
+    private static int cine(CommandContext<CommandSourceStack> c, boolean on) {
+        for (ServerPlayer p : c.getSource().getServer().getPlayerList().getPlayers()) {
+            if (on) CineGuard.protect(p);
+            else CineGuard.release(p);
+            Net.sendCine(p, on);
+        }
+        c.getSource().sendSuccess(() -> Component.literal(on ? "Presentación iniciada" : "Presentación detenida"), true);
+        return 1;
     }
 
     private static int run(CommandContext<CommandSourceStack> c, String ok, BiConsumer<ServerLevel, EventData> action) {
