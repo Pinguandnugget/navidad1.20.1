@@ -57,9 +57,9 @@ public class NavidadMod {
 
     public static final RegistryObject<EntityType<DuendeMalo>> DUENDE_MALO = ENTITIES.register("duende_malo",
             () -> EntityType.Builder.<DuendeMalo>of(DuendeMalo::new, MobCategory.MONSTER)
-                    .sized(0.6F, 1.95F).clientTrackingRange(8).build("duende_malo"));
-    public static final RegistryObject<EntityType<NpcEntity>> DUENDE_BUENO = npc("duende_bueno", 1.2F);
-    public static final RegistryObject<EntityType<NpcEntity>> MERCADER = npc("mercader", 1.95F);
+                    .sized(0.6F, 1.1F).clientTrackingRange(8).build("duende_malo"));
+    public static final RegistryObject<EntityType<NpcEntity>> DUENDE_BUENO = npc("duende_bueno", 1.1F);
+    public static final RegistryObject<EntityType<NpcEntity>> MERCADER = npc("mercader", 1.1F);
 
     private static RegistryObject<EntityType<NpcEntity>> npc(String name, float height) {
         return ENTITIES.register(name, () -> EntityType.Builder.<NpcEntity>of(NpcEntity::new, MobCategory.MISC)

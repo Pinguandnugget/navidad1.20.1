@@ -16,7 +16,30 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
 /** Duende bueno y mercader: se quedan donde los pones y no reciben danio. */
-public class NpcEntity extends PathfinderMob {
+public class NpcEntity extends PathfinderMob implements Animated {
+    private int animId;
+    private int animStart;
+
+    @Override
+    public int animId() {
+        return animId;
+    }
+
+    @Override
+    public int animStart() {
+        return animStart;
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id >= ATTACK && id <= OFFER) {
+            animId = id;
+            animStart = tickCount;
+        } else {
+            super.handleEntityEvent(id);
+        }
+    }
+
     private static final String COOLDOWN = "navidad_duende_espera";
 
     public NpcEntity(EntityType<? extends NpcEntity> type, Level level) {
@@ -34,8 +57,13 @@ public class NpcEntity extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer sp && !sp.isSpectator()) {
-            if (getType() == NavidadMod.MERCADER.get()) Shop.open(sp);
-            else talk(sp);
+            if (getType() == NavidadMod.MERCADER.get()) {
+                level().broadcastEntityEvent(this, random.nextBoolean() ? GREET : OFFER);
+                Shop.open(sp);
+            } else {
+                level().broadcastEntityEvent(this, WAVE);
+                talk(sp);
+            }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }

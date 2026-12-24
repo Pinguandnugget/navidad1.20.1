@@ -2,13 +2,11 @@ package com.navidad.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.navidad.DuendeMalo;
 import com.navidad.GiftEntity;
 import com.navidad.Krampus;
 import com.navidad.NavidadMod;
 import com.navidad.NpcEntity;
-import net.minecraft.client.model.VillagerModel;
-import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -19,6 +17,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -40,29 +39,32 @@ public class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(NavidadMod.GIFT.get(), GiftRenderer::new);
         e.registerEntityRenderer(NavidadMod.KRAMPUS.get(), KrampusRenderer::new);
-        // apariencias provisionales hasta tener los bbmodel
-        e.registerEntityRenderer(NavidadMod.DUENDE_MALO.get(), ZombieRenderer::new);
-        e.registerEntityRenderer(NavidadMod.DUENDE_BUENO.get(), ctx -> new NpcRenderer(ctx, 0.6F));
-        e.registerEntityRenderer(NavidadMod.MERCADER.get(), ctx -> new NpcRenderer(ctx, 1.0F));
+        e.registerEntityRenderer(NavidadMod.DUENDE_MALO.get(), ctx -> new ElfRenderer<DuendeMalo>(ctx, "elfo_krampus"));
+        e.registerEntityRenderer(NavidadMod.DUENDE_BUENO.get(), ctx -> new ElfRenderer<NpcEntity>(ctx, "elfo_ayudante_santa"));
+        e.registerEntityRenderer(NavidadMod.MERCADER.get(), ctx -> new ElfRenderer<NpcEntity>(ctx, "elfo_mercado"));
     }
 
-    private static class NpcRenderer extends MobRenderer<NpcEntity, VillagerModel<NpcEntity>> {
-        private static final ResourceLocation TEXTURE = new ResourceLocation("textures/entity/villager/villager.png");
-        private final float size;
+    private static class ElfRenderer<T extends Mob> extends MobRenderer<T, ElfModel<T>> {
+        private final ResourceLocation texture;
 
-        NpcRenderer(EntityRendererProvider.Context ctx, float size) {
-            super(ctx, new VillagerModel<>(ctx.bakeLayer(ModelLayers.VILLAGER)), 0.4F);
-            this.size = size;
+        ElfRenderer(EntityRendererProvider.Context ctx, String name) {
+            super(ctx, new ElfModel<>(name), 0.35F);
+            texture = new ResourceLocation(NavidadMod.ID, "textures/entity/" + name + ".png");
         }
 
         @Override
-        protected void scale(NpcEntity e, PoseStack pose, float partial) {
-            pose.scale(size, size, size);
+        protected void scale(T e, PoseStack pose, float partial) {
+            pose.scale(1.15F, 1.15F, 1.15F);
         }
 
         @Override
-        public ResourceLocation getTextureLocation(NpcEntity e) {
-            return TEXTURE;
+        protected float getFlipDegrees(T e) {
+            return 0.0F; // la caida al morir la hace su propia animacion
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(T e) {
+            return texture;
         }
     }
 
