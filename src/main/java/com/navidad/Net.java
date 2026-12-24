@@ -23,7 +23,7 @@ import java.util.function.Supplier;
 
 public class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(NavidadMod.ID, "main"), () -> "3", "3"::equals, "3"::equals);
+            new ResourceLocation(NavidadMod.ID, "main"), () -> "4", "4"::equals, "4"::equals);
 
     /** tick < 0 apaga el show. */
     public record Show(BlockPos center, int tick) {
@@ -61,21 +61,6 @@ public class Net {
         }
     }
 
-<<<<<<< HEAD
-    /** Un jugador popeo un totem navideño. */
-    public record Pop(int entityId, ItemStack totem) {
-        void encode(FriendlyByteBuf b) {
-            b.writeInt(entityId);
-            b.writeItem(totem);
-        }
-
-        static Pop decode(FriendlyByteBuf b) {
-            return new Pop(b.readInt(), b.readItem());
-        }
-
-        void handle(Supplier<NetworkEvent.Context> ctx) {
-            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TotemClient.pop(entityId, totem)));
-=======
     /** El cliente pide abrir el menu (tecla). */
     public record Ask() {
         void handle(Supplier<NetworkEvent.Context> ctx) {
@@ -85,41 +70,18 @@ public class Net {
                 if (p.hasPermissions(2)) openMenu(p);
                 else p.sendSystemMessage(Component.literal("Solo los administradores pueden abrir este menú"));
             });
->>>>>>> origin/main
             ctx.get().setPacketHandled(true);
         }
     }
 
-<<<<<<< HEAD
-    /** Totems de proteccion que le quedan al jugador. */
-    public record Shields(int count, String owner, boolean fresh) {
-        void encode(FriendlyByteBuf b) {
-            b.writeInt(count);
-            b.writeUtf(owner);
-            b.writeBoolean(fresh);
-        }
-
-        static Shields decode(FriendlyByteBuf b) {
-            return new Shields(b.readInt(), b.readUtf(), b.readBoolean());
-        }
-
-        void handle(Supplier<NetworkEvent.Context> ctx) {
-            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TotemClient.shields(count, owner, fresh)));
-=======
     /** Servidor a cliente: abre el menu con la configuracion actual. */
     public record Menu(CompoundTag config) {
         void handle(Supplier<NetworkEvent.Context> ctx) {
             ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> AdminScreen.open(config)));
->>>>>>> origin/main
             ctx.get().setPacketHandled(true);
         }
     }
 
-<<<<<<< HEAD
-    public static void register() {
-        CHANNEL.registerMessage(2, Pop.class, Pop::encode, Pop::decode, Pop::handle);
-        CHANNEL.registerMessage(3, Shields.class, Shields::encode, Shields::decode, Shields::handle);
-=======
     /** Cliente a servidor: boton Aceptar. */
     public record Save(CompoundTag config) {
         void handle(Supplier<NetworkEvent.Context> ctx) {
@@ -143,11 +105,47 @@ public class Net {
         CHANNEL.sendToServer(new Save(config));
     }
 
+    /** Un jugador popeo un totem navideño. */
+    public record Pop(int entityId, ItemStack totem) {
+        void encode(FriendlyByteBuf b) {
+            b.writeInt(entityId);
+            b.writeItem(totem);
+        }
+
+        static Pop decode(FriendlyByteBuf b) {
+            return new Pop(b.readInt(), b.readItem());
+        }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TotemClient.pop(entityId, totem)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Totems de proteccion que le quedan al jugador. */
+    public record Shields(int count, String owner, boolean fresh) {
+        void encode(FriendlyByteBuf b) {
+            b.writeInt(count);
+            b.writeUtf(owner);
+            b.writeBoolean(fresh);
+        }
+
+        static Shields decode(FriendlyByteBuf b) {
+            return new Shields(b.readInt(), b.readUtf(), b.readBoolean());
+        }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TotemClient.shields(count, owner, fresh)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
     public static void register() {
+        CHANNEL.registerMessage(5, Pop.class, Pop::encode, Pop::decode, Pop::handle);
+        CHANNEL.registerMessage(6, Shields.class, Shields::encode, Shields::decode, Shields::handle);
         CHANNEL.registerMessage(1, Ask.class, (m, b) -> {}, b -> new Ask(), Ask::handle);
         CHANNEL.registerMessage(2, Menu.class, (m, b) -> b.writeNbt(m.config()), b -> new Menu(b.readNbt()), Menu::handle);
         CHANNEL.registerMessage(3, Save.class, (m, b) -> b.writeNbt(m.config()), b -> new Save(b.readNbt()), Save::handle);
->>>>>>> origin/main
         CHANNEL.registerMessage(0, Show.class, Show::encode, Show::decode, Show::handle);
         CHANNEL.registerMessage(4, Cine.class, Cine::encode, Cine::decode, Cine::handle);
     }
