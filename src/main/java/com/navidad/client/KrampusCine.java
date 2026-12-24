@@ -1,5 +1,6 @@
 package com.navidad.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.navidad.Krampus;
 import com.navidad.NavidadMod;
@@ -10,6 +11,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -42,6 +44,8 @@ public class KrampusCine {
             {250, 292, 0, 1.85F, -2.5F, 0, 1.95F, -2.15F, 0, 2.1F, -1.3F, 0, 2.05F, -1.3F, 72, 66},
             {292, 390, 0, 0.9F, -4.8F, 0, 0.6F, -7.0F, 0, 1.6F, 0, 0, 1.6F, 0, 72, 62}};
 
+    private static final ResourceLocation LOGO =
+            new ResourceLocation(NavidadMod.ID, "textures/gui/titulo_krampus.png");
     private static final int RANGE = 80;
     private static Krampus boss;
     private static ArmorStand camera;
@@ -267,6 +271,20 @@ public class KrampusCine {
         pose.popPose();
     }
 
+    /** El nombre con texturas y la cara pixelada de Krampus. */
+    private static void logo(GuiGraphics g, float alpha, float size, float jitter) {
+        PoseStack pose = g.pose();
+        pose.pushPose();
+        pose.translate(g.guiWidth() / 2F + (float) Math.sin(System.nanoTime() / 1.1e7) * jitter,
+                g.guiHeight() * 0.63F + (float) Math.cos(System.nanoTime() / 1.7e7) * jitter, 0);
+        pose.scale(size, size, 1);
+        RenderSystem.enableBlend();
+        g.setColor(1, 1, 1, alpha);
+        g.blit(LOGO, -96, -50, 0, 0, 192, 100, 192, 100);
+        g.setColor(1, 1, 1, 1);
+        pose.popPose();
+    }
+
     @SubscribeEvent
     public static void overlay(RenderGuiEvent.Post e) {
         GuiGraphics g = e.getGuiGraphics();
@@ -307,10 +325,10 @@ public class KrampusCine {
         if (t >= 305) {
             float grow = Mth.clamp((t - 305) / 6F, 0, 1);
             float out = Mth.clamp((Krampus.INTRO_END - 8 - t) / 12F, 0, 1);
-            float size = Math.min(6F, w / 75F) * (1.6F - 0.6F * grow);
+            float size = Math.min(w * 0.7F / 192F, h * 0.44F / 100F) * (1.6F - 0.6F * grow);
             float jitter = 1 + 5 * (1 - Mth.clamp((t - 305) / 30F, 0, 1));
-            text(g, "§lKRAMPUS", out, h * 0.70F, size, 0xE01010, jitter);
-            text(g, "El castigo de la Navidad", out * Mth.clamp((t - 325) / 15F, 0, 1), h * 0.83F, 1.3F, 0xFFE0C0, 0);
+            logo(g, out, size, jitter);
+            text(g, "El castigo de la Navidad", out * Mth.clamp((t - 325) / 15F, 0, 1), h * 0.86F, 1.2F, 0xFFE0C0, 0);
         }
     }
 

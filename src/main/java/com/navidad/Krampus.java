@@ -49,7 +49,7 @@ public class Krampus extends Monster {
     public static final int NONE = 0, CHARGE = 1, GRAB = 2, BITE = 3, DASH = 4, SUMMON = 5, CLAW = 6, STAFF = 7, INTRO = 8;
 
     /** Presentacion: cuando sale del suelo, cuando da el susto y cuando termina. */
-    public static final int RISE_FROM = 62, RISE_TO = 136, SCARE_AT = 266, INTRO_END = 390;
+    public static final int RISE_FROM = 62, RISE_TO = 136, SCARE_AT = 266, TITLE_AT = 305, INTRO_END = 390;
     private static final int INTRO_RANGE = 80;
 
     /** Ticks de las animaciones (20 por segundo). */
@@ -146,6 +146,7 @@ public class Krampus extends Monster {
         for (ServerPlayer p : watching) CineGuard.protect(p, (INTRO_END + 40) * 50L);
         timer = 0;
         begin(INTRO);
+        Net.sendMusic(sl, false);
     }
 
     public void stopIntro() {
@@ -170,7 +171,7 @@ public class Krampus extends Monster {
         if (age == 98) lightning(sl, -6, 2);
         if (age == 128) lightning(sl, 0, 6);
         if (age == SCARE_AT + 2) lightning(sl, -4, 5);
-        if (age == 305) {
+        if (age == TITLE_AT) {
             lightning(sl, 5, 3);
             lightning(sl, -5, 3);
             sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 30, 4, 0.3, 4, 0);
@@ -324,6 +325,15 @@ public class Krampus extends Monster {
         ServerLevel sl = (ServerLevel) level();
         bar.setProgress(getHealth() / getMaxHealth());
         if (!isAlive()) return;
+        // la barra y la musica llegan a todos los que esten en el mundo, aunque esten lejos
+        boolean titleDrop = action() == INTRO && actionAge() == TITLE_AT;
+        if (tickCount % 20 == 0 || titleDrop) {
+            for (ServerPlayer p : List.copyOf(bar.getPlayers())) {
+                if (!sl.players().contains(p)) bar.removePlayer(p);
+            }
+            sl.players().forEach(bar::addPlayer);
+            Net.sendMusic(sl, action() != INTRO || actionAge() >= TITLE_AT);
+        }
         if (action() == INTRO) {
             getNavigation().stop();
             intro(sl, actionAge());
@@ -592,7 +602,10 @@ public class Krampus extends Monster {
         release(false);
         begin(NONE);
         super.die(source);
-        if (level() instanceof ServerLevel sl) EventManager.onKrampusDeath(sl);
+        if (level() instanceof ServerLevel sl) {
+            Net.sendMusic(sl, false);
+            EventManager.onKrampusDeath(sl);
+        }
     }
 
     /** Da tiempo a la animacion de muerte antes de desaparecer. */
@@ -620,14 +633,8 @@ public class Krampus extends Monster {
     }
 
     @Override
-    public void startSeenByPlayer(ServerPlayer player) {
-        super.startSeenByPlayer(player);
-        bar.addPlayer(player);
-    }
-
-    @Override
-    public void stopSeenByPlayer(ServerPlayer player) {
-        super.stopSeenByPlayer(player);
-        bar.removePlayer(player);
+    public void remove(RemovalReason reason) {
+        bar.removeAllPlayers();
+        super.remove(reason);
     }
 }

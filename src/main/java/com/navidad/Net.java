@@ -1,6 +1,7 @@
 package com.navidad;
 
 import com.navidad.client.ElfoCine;
+import com.navidad.client.KrampusHud;
 import com.navidad.client.SkyShow;
 import com.navidad.client.TotemClient;
 import net.minecraft.core.BlockPos;
@@ -23,7 +24,7 @@ import java.util.function.Supplier;
 
 public class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(NavidadMod.ID, "main"), () -> "4", "4"::equals, "4"::equals);
+            new ResourceLocation(NavidadMod.ID, "main"), () -> "9", "9"::equals, "9"::equals);
 
     /** tick < 0 apaga el show. */
     public record Show(BlockPos center, int tick) {
@@ -140,7 +141,20 @@ public class Net {
         }
     }
 
+    /** Si debe sonar la musica de Krampus. El servidor lo repite cada segundo mientras viva. */
+    public record Music(boolean on) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> KrampusHud.music(on)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    public static void sendMusic(ServerLevel level, boolean on) {
+        CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), new Music(on));
+    }
+
     public static void register() {
+        CHANNEL.registerMessage(7, Music.class, (m, b) -> b.writeBoolean(m.on()), b -> new Music(b.readBoolean()), Music::handle);
         CHANNEL.registerMessage(5, Pop.class, Pop::encode, Pop::decode, Pop::handle);
         CHANNEL.registerMessage(6, Shields.class, Shields::encode, Shields::decode, Shields::handle);
         CHANNEL.registerMessage(1, Ask.class, (m, b) -> {}, b -> new Ask(), Ask::handle);

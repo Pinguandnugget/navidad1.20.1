@@ -16,6 +16,8 @@ COMANDOS (operador)
  /navidad presentacion_jefe      cinematica de Krampus (invoca uno si no hay; "detener" la corta)
 
 KRAMPUS
+ - Musica: assets/navidad/sounds/krampus_musica.ogg, en bucle mientras viva (volumen "Discos").
+ - Barra y titulo con texturas: python3 tools/barra.py
  - Al aparecer hay una cinematica de 19 s (la ven los que esten a menos de 80 bloques).
  - Dash: hace estallar un totem al golpear y manda a volar unos 10 bloques.
  - Vara: 9 s cargando; todo se pone rojo, arrastra a los jugadores y al final explota.

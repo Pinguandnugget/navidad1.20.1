@@ -6,6 +6,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
@@ -326,7 +327,8 @@ public class EventManager {
         for (ServerPlayer p : level.players()) {
             if (p.distanceToSqr(k) < 80 * 80) continue;
             p.connection.send(new ClientboundSetTitleTextPacket(
-                    Component.literal("KRAMPUS").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)));
+                    Component.literal("\uE000").withStyle(
+                    s -> s.withFont(new ResourceLocation(NavidadMod.ID, "titulo")))));
             p.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.MASTER, 1F, 0.8F);
         }
     }
