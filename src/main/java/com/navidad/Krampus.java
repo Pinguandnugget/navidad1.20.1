@@ -417,8 +417,8 @@ public class Krampus extends Monster {
                 sl.sendParticles(ParticleTypes.EXPLOSION, p.getX(), p.getY() + 1, p.getZ(), 3, 0.3, 0.3, 0.3, 0);
                 sound(SoundEvents.RAVAGER_ATTACK, 0.7F);
                 popTotem(p);
-                // con estos valores sale volando unos 10 bloques
-                if (p.isAlive()) fling(p, dashDir.x * 1.25 * strength, 0.6, dashDir.z * 1.25 * strength);
+                // en suelo plano sale volando unos 10 bloques (el primer tick frena contra el piso)
+                if (p.isAlive()) fling(p, dashDir.x * 1.7 * strength, 0.6, dashDir.z * 1.7 * strength);
             }
         } else {
             setDeltaMovement(0, getDeltaMovement().y, 0);

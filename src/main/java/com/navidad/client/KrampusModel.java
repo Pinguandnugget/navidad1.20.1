@@ -11,6 +11,17 @@ public class KrampusModel extends ElfModel<Krampus> {
         super("krampus");
     }
 
+    /** Quieto, para dibujarlo sin una entidad (presentacion del elfo). */
+    void idle(float seconds) {
+        base = anims.get("idle");
+        baseTime = seconds;
+        overlay = null;
+        walk = 0;
+        flinch = -1;
+        headX = 0;
+        headY = 0;
+    }
+
     @Override
     public void setupAnim(Krampus e, float swing, float amount, float age, float yaw, float pitch) {
         float partial = age - e.tickCount;

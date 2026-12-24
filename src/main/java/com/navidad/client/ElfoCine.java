@@ -384,12 +384,13 @@ public class ElfoCine extends Screen {
     }
 
     private void krampus(GuiGraphics g, float t, float danger) {
-        if (krampus == null) krampus = new KrampusModel(KrampusModel.createBodyLayer().bakeRoot());
-        float scale = height * 0.34F;
+        if (krampus == null) krampus = new KrampusModel();
+        krampus.idle(t);
+        float scale = height * 0.27F;
         PoseStack pose = g.pose();
         g.flush();
         pose.pushPose();
-        pose.translate(width * 0.73F + Mth.sin(t * 0.7F) * 6, height * (1.25F - 0.88F * smooth(danger)), -700);
+        pose.translate(width * 0.73F + Mth.sin(t * 0.7F) * 6, height * (1.355F - 0.88F * smooth(danger)), -700);
         pose.scale(scale, scale, scale);
         pose.mulPose(Axis.YP.rotationDegrees(160 + Mth.sin(t * 0.9F) * 8));
         Lighting.setupForEntityInInventory();
