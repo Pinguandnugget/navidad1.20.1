@@ -2,11 +2,13 @@ package com.navidad;
 
 import com.navidad.client.ElfoCine;
 import com.navidad.client.SkyShow;
+import com.navidad.client.TotemClient;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
@@ -18,7 +20,7 @@ import java.util.function.Supplier;
 
 public class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(NavidadMod.ID, "main"), () -> "2", "2"::equals, "2"::equals);
+            new ResourceLocation(NavidadMod.ID, "main"), () -> "3", "3"::equals, "3"::equals);
 
     /** tick < 0 apaga el show. */
     public record Show(BlockPos center, int tick) {
@@ -56,13 +58,58 @@ public class Net {
         }
     }
 
+    /** Un jugador popeo un totem navideño. */
+    public record Pop(int entityId, ItemStack totem) {
+        void encode(FriendlyByteBuf b) {
+            b.writeInt(entityId);
+            b.writeItem(totem);
+        }
+
+        static Pop decode(FriendlyByteBuf b) {
+            return new Pop(b.readInt(), b.readItem());
+        }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TotemClient.pop(entityId, totem)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Totems de proteccion que le quedan al jugador. */
+    public record Shields(int count, String owner, boolean fresh) {
+        void encode(FriendlyByteBuf b) {
+            b.writeInt(count);
+            b.writeUtf(owner);
+            b.writeBoolean(fresh);
+        }
+
+        static Shields decode(FriendlyByteBuf b) {
+            return new Shields(b.readInt(), b.readUtf(), b.readBoolean());
+        }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> TotemClient.shields(count, owner, fresh)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
     public static void register() {
+        CHANNEL.registerMessage(2, Pop.class, Pop::encode, Pop::decode, Pop::handle);
+        CHANNEL.registerMessage(3, Shields.class, Shields::encode, Shields::decode, Shields::handle);
         CHANNEL.registerMessage(0, Show.class, Show::encode, Show::decode, Show::handle);
         CHANNEL.registerMessage(1, Cine.class, Cine::encode, Cine::decode, Cine::handle);
     }
 
     public static void sendCine(ServerPlayer player, boolean on) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Cine(on));
+    }
+
+    public static void sendTotemPop(ServerPlayer player, ItemStack totem) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new Pop(player.getId(), totem));
+    }
+
+    public static void sendShields(ServerPlayer player, int count, String owner, boolean fresh) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Shields(count, owner, fresh));
     }
 
     public static void sendShow(ServerLevel level, BlockPos center, int tick) {

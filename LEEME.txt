@@ -15,6 +15,11 @@ COMANDOS (operador)
  /navidad config jefes_en_regalos true|false
  /give @s navidad:ticket_n   (ticket_z, estrella_navidad, copo_nieve)
 
+TOTEMS (pestaña creativa "Totems Navideños", o /give @s navidad:<nombre>)
+ totem_elfo_ayudante  totem_elfo_krampus  totem_elfo_mercado  totem_santa
+ totem_santa_saco  totem_rodolfo  totem_reno_escarcha  totem_santa_en_reno
+ La función de cada uno sale en su descripción.
+
 AUDIO DEL ELFO
  Pon tu grabación como  src/main/resources/assets/navidad/sounds/elfo_voz.ogg  y vuelve a compilar.
  Empieza a sonar cuando el elfo comienza a hablar. Los tiempos de cada frase están

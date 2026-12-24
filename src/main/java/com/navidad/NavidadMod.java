@@ -59,10 +59,12 @@ public class NavidadMod {
         ITEMS.register(bus);
         BLOCKS.register(bus);
         ENTITIES.register(bus);
+        Totems.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(KRAMPUS.get(), Krampus.createAttributes().build()));
         Net.register();
         MinecraftForge.EVENT_BUS.register(EventManager.class);
         MinecraftForge.EVENT_BUS.register(Commands_.class);
         MinecraftForge.EVENT_BUS.register(CineGuard.class);
+        MinecraftForge.EVENT_BUS.register(Totems.class);
     }
 }
