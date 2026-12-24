@@ -3,6 +3,9 @@ package com.navidad;
 import com.navidad.client.ElfoCine;
 import com.navidad.client.SkyShow;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import com.navidad.client.AdminScreen;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -18,7 +21,7 @@ import java.util.function.Supplier;
 
 public class Net {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(NavidadMod.ID, "main"), () -> "2", "2"::equals, "2"::equals);
+            new ResourceLocation(NavidadMod.ID, "main"), () -> "3", "3"::equals, "3"::equals);
 
     /** tick < 0 apaga el show. */
     public record Show(BlockPos center, int tick) {
@@ -56,9 +59,56 @@ public class Net {
         }
     }
 
+    /** El cliente pide abrir el menu (tecla). */
+    public record Ask() {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer p = ctx.get().getSender();
+                if (p == null) return;
+                if (p.hasPermissions(2)) openMenu(p);
+                else p.sendSystemMessage(Component.literal("Solo los administradores pueden abrir este menú"));
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Servidor a cliente: abre el menu con la configuracion actual. */
+    public record Menu(CompoundTag config) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> AdminScreen.open(config)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    /** Cliente a servidor: boton Aceptar. */
+    public record Save(CompoundTag config) {
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() -> {
+                ServerPlayer p = ctx.get().getSender();
+                if (p != null && p.hasPermissions(2) && config != null) EventManager.applyConfig(p, config);
+            });
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
+    public static void openMenu(ServerPlayer p) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Menu(EventData.get(p.server).configTag()));
+    }
+
+    public static void ask() {
+        CHANNEL.sendToServer(new Ask());
+    }
+
+    public static void save(CompoundTag config) {
+        CHANNEL.sendToServer(new Save(config));
+    }
+
     public static void register() {
+        CHANNEL.registerMessage(1, Ask.class, (m, b) -> {}, b -> new Ask(), Ask::handle);
+        CHANNEL.registerMessage(2, Menu.class, (m, b) -> b.writeNbt(m.config()), b -> new Menu(b.readNbt()), Menu::handle);
+        CHANNEL.registerMessage(3, Save.class, (m, b) -> b.writeNbt(m.config()), b -> new Save(b.readNbt()), Save::handle);
         CHANNEL.registerMessage(0, Show.class, Show::encode, Show::decode, Show::handle);
-        CHANNEL.registerMessage(1, Cine.class, Cine::encode, Cine::decode, Cine::handle);
+        CHANNEL.registerMessage(4, Cine.class, Cine::encode, Cine::decode, Cine::handle);
     }
 
     public static void sendCine(ServerPlayer player, boolean on) {

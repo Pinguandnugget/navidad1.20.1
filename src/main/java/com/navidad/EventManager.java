@@ -18,8 +18,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.hoglin.Hoglin;
@@ -73,8 +76,8 @@ public class EventManager {
         d.wave = 0;
         RandomSource r = level.random;
         // momentos al azar en que cada ticket entra en juego
-        d.timeN = minutes(d.durationMin * (0.20 + 0.25 * r.nextDouble()));
-        d.timeZ = minutes(d.durationMin * (0.55 + 0.25 * r.nextDouble()));
+        d.timeN = minutes(d.getInt("duracion") * (0.20 + 0.25 * r.nextDouble()));
+        d.timeZ = minutes(d.getInt("duracion") * (0.55 + 0.25 * r.nextDouble()));
         d.setDirty();
         forceChunks(level, center, true);
         level.getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(false, level.getServer());
@@ -132,10 +135,10 @@ public class EventManager {
             int i = (t - 20) / 280 * 2;
             if (i + 1 < INTRO.length) title(level, INTRO[i], INTRO[i + 1], ChatFormatting.AQUA);
         }
-        int interval = minutes(d.intervalMin);
+        int interval = minutes(d.getInt("intervalo"));
         int since = (t - 1200) % interval;
         if (t >= 1200 && since == 0) wave(level, d);
-        int end = minutes(d.durationMin - 10);
+        int end = minutes(d.getInt("duracion") - 10);
         if (t == end - 6000) title(level, "5 minutos", "Prepárense: algo se acerca", ChatFormatting.RED);
         if (t == end - 1200) title(level, "1 minuto", "Vayan al centro", ChatFormatting.DARK_RED);
         if (t >= end) {
@@ -153,10 +156,10 @@ public class EventManager {
     public static void wave(ServerLevel level, EventData d) {
         d.wave++;
         d.setDirty();
-        if (level.getEntities(NavidadMod.GIFT.get(), e -> true).size() >= 60) return;
+        if (level.getEntities(NavidadMod.GIFT.get(), e -> true).size() >= d.getInt("max_regalos")) return;
         RandomSource r = level.random;
-        for (int i = 0; i < d.giftsPerWave; i++) spawnGift(level, d, r.nextInt(6));
-        boolean golden = d.wave % 4 == 0;
+        for (int i = 0; i < d.getInt("regalos"); i++) spawnGift(level, d, r.nextInt(6));
+        boolean golden = d.getInt("dorado_cada") > 0 && d.wave % d.getInt("dorado_cada") == 0;
         if (golden) spawnGift(level, d, NavidadMod.GOLDEN);
         title(level, golden ? "¡REGALO DORADO!" : "¡Lluvia de regalos!",
                 golden ? "Búscalo antes que los demás" : "", ChatFormatting.GOLD);
@@ -166,7 +169,7 @@ public class EventManager {
     private static void spawnGift(ServerLevel level, EventData d, int variant) {
         RandomSource r = level.random;
         double a = r.nextDouble() * Math.PI * 2;
-        double dist = Math.sqrt(r.nextDouble()) * d.radius;
+        double dist = Math.sqrt(r.nextDouble()) * d.getInt("radio");
         int x = d.center.getX() + (int) Math.round(Math.cos(a) * dist);
         int z = d.center.getZ() + (int) Math.round(Math.sin(a) * dist);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
@@ -188,38 +191,72 @@ public class EventManager {
         Objective o = sb.getObjective(TOP);
         if (o != null) sb.getOrCreatePlayerScore(player.getScoreboardName(), o).add(1);
 
+        // extras independientes del premio normal: 50% copos (1 a 3) y 1% estrella
+        boolean cursed = player.hasEffect(NavidadMod.MALDICION.get());
+        if (!cursed && level.random.nextFloat() * 100 < d.get("copo_prob")) {
+            int min = d.getInt("copo_min"), max = Math.max(min, d.getInt("copo_max"));
+            drop(level, pos, NavidadMod.COPO.get(), min + level.random.nextInt(max - min + 1));
+        }
+        if (!cursed && level.random.nextFloat() * 100 < d.get("estrella_prob")) {
+            drop(level, pos, NavidadMod.ESTRELLA.get(), 1);
+            broadcast(level, "★ " + player.getScoreboardName() + " encontró una ESTRELLA NAVIDEÑA", ChatFormatting.YELLOW);
+        }
+
         if (variant == NavidadMod.GOLDEN) {
-            drop(level, pos, Items.DIAMOND, 8);
-            drop(level, pos, Items.NETHERITE_SCRAP, 2);
-            drop(level, pos, Items.ENCHANTED_GOLDEN_APPLE, 1);
+            drop(level, pos, Items.DIAMOND, d.getInt("oro_diamantes"));
+            drop(level, pos, Items.NETHERITE_SCRAP, d.getInt("oro_netherite"));
+            drop(level, pos, Items.ENCHANTED_GOLDEN_APPLE, d.getInt("oro_manzanas"));
             broadcast(level, "★ " + player.getScoreboardName() + " abrió un REGALO DORADO", ChatFormatting.GOLD);
             return;
         }
         if (tryTicket(level, d, player)) return;
 
-        RandomSource r = level.random;
-        int roll = r.nextInt(7); // 30 / 20 / 10 / 10 repartidos en proporcion
-        if (roll < 3) {
-            switch (r.nextInt(4)) {
-                case 0 -> drop(level, pos, Items.GOLD_INGOT, 3 + r.nextInt(6));
-                case 1 -> drop(level, pos, Items.IRON_INGOT, 4 + r.nextInt(7));
-                case 2 -> drop(level, pos, Items.EMERALD, 2 + r.nextInt(5));
-                default -> drop(level, pos, Items.COPPER_INGOT, 6 + r.nextInt(11));
-            }
-        } else if (roll < 5) {
-            drop(level, pos, Items.DIAMOND, 1 + r.nextInt(3));
-        } else if (roll == 5) {
-            drop(level, pos, Items.NETHERITE_SCRAP, 1);
-        } else {
-            spawnMob(level, d, BlockPos.containing(pos));
+        // con la maldicion, la mitad de las veces el regalo trae algo malo
+        if (player.hasEffect(NavidadMod.MALDICION.get()) && level.random.nextFloat() * 100 < d.get("maldicion_mala")) {
+            badGift(level, d, player, pos);
+            return;
         }
+
+        roll(level, d, pos);
+    }
+
+    /** Elige un premio de la tabla segun su peso; el resto del peso es un mob. */
+    private static void roll(ServerLevel level, EventData d, Vec3 pos) {
+        double total = d.get("peso_mobs");
+        for (DropEntry e : d.drops) total += e.weight();
+        if (total <= 0) return;
+        double pick = level.random.nextDouble() * total;
+        for (DropEntry e : d.drops) {
+            pick -= e.weight();
+            if (pick < 0) {
+                int left = e.min() + level.random.nextInt(e.max() - e.min() + 1);
+                while (left > 0) {
+                    ItemStack stack = e.stack().copy();
+                    stack.setCount(Math.min(left, stack.getMaxStackSize()));
+                    left -= stack.getCount();
+                    level.addFreshEntity(new ItemEntity(level, pos.x, pos.y + 0.5, pos.z, stack));
+                }
+                return;
+            }
+        }
+        spawnMob(level, d, BlockPos.containing(pos));
+    }
+
+    private static void badGift(ServerLevel level, EventData d, ServerPlayer player, Vec3 pos) {
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, pos.x, pos.y + 0.6, pos.z, 40, 0.4, 0.4, 0.4, 0.05);
+        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.WITCH_CELEBRATE, SoundSource.HOSTILE, 1F, 0.8F);
+        int r = level.random.nextInt(5);
+        if (r == 0) player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200));
+        else if (r == 1) player.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
+        else if (r == 2) NavidadMod.DUENDE_MALO.get().spawn(level, BlockPos.containing(pos), MobSpawnType.EVENT);
+        else spawnMob(level, d, BlockPos.containing(pos));
     }
 
     private static boolean tryTicket(ServerLevel level, EventData d, ServerPlayer player) {
         if (d.phase != EventData.RUNNING || player.getTags().contains("nav_con_ticket")) return false;
         boolean n = !d.givenN && d.elapsed >= d.timeN;
         boolean z = !d.givenZ && d.elapsed >= d.timeZ;
-        if ((!n && !z) || level.random.nextFloat() >= 0.15F) return false;
+        if ((!n && !z) || level.random.nextFloat() * 100 >= d.get("ticket_prob")) return false;
         if (n) d.givenN = true;
         else d.givenZ = true;
         d.setDirty();
@@ -234,24 +271,41 @@ public class EventManager {
     private static void spawnMob(ServerLevel level, EventData d, BlockPos pos) {
         RandomSource r = level.random;
         EntityType<?> type = MOBS.get(r.nextInt(MOBS.size()));
-        if (d.bossMobs) {
+        if (d.getInt("jefes_regalo") > 0) {
             int rare = r.nextInt(50);
             if (rare == 0) type = EntityType.WITHER;
             else if (rare == 1) type = EntityType.WARDEN;
             else if (rare == 2) type = EntityType.ELDER_GUARDIAN;
         }
+        // los duendes malos reemplazan a los zombies y salen mas seguido
+        if (type == EntityType.ZOMBIE || r.nextFloat() * 100 < d.get("mob_elfo")) type = NavidadMod.DUENDE_MALO.get();
         Entity e = type.spawn(level, pos, MobSpawnType.EVENT);
+        if (e instanceof LivingEntity living && !(e instanceof DuendeMalo)) Stats.giftMob(living, d);
         if (e instanceof PiglinBrute brute) brute.setImmuneToZombification(true);
         if (e instanceof Hoglin hoglin) hoglin.setImmuneToZombification(true);
     }
 
     private static void drop(ServerLevel level, Vec3 p, Item item, int count) {
+        if (count <= 0) return;
         level.addFreshEntity(new ItemEntity(level, p.x, p.y + 0.5, p.z, new ItemStack(item, count)));
     }
 
     private static void give(ServerPlayer p, Item item, int count) {
         ItemStack s = new ItemStack(item, count);
         if (!p.getInventory().add(s)) p.drop(s, false);
+    }
+
+    /** Guarda lo aceptado en el menu y actualiza lo que ya esta en el mundo. */
+    public static void applyConfig(ServerPlayer admin, CompoundTag config) {
+        MinecraftServer server = admin.server;
+        EventData d = EventData.get(server);
+        d.applyConfig(config);
+        for (ServerLevel level : server.getAllLevels()) {
+            level.getEntities(NavidadMod.KRAMPUS.get(), e -> true).forEach(k -> Stats.krampus(k, d));
+            level.getEntities(NavidadMod.DUENDE_MALO.get(), e -> true).forEach(e -> Stats.elf(e, d));
+        }
+        Shop.refresh();
+        admin.sendSystemMessage(Component.literal("Cambios aplicados").withStyle(ChatFormatting.GREEN));
     }
 
     // ---------- final ----------

@@ -4,5 +4,11 @@
  "item.navidad.ticket_n": "Ticket N - Cupo de serie",
  "item.navidad.ticket_z": "Ticket Z - Cupo de serie",
  "entity.navidad.krampus": "Krampus",
- "entity.navidad.regalo": "Regalo"
+ "entity.navidad.regalo": "Regalo",
+ "effect.navidad.maldicion": "Maldición del duende",
+ "entity.navidad.duende_malo": "Duende malvado",
+ "entity.navidad.duende_bueno": "Duende bueno",
+ "entity.navidad.mercader": "Mercader navideño",
+ "key.navidad.menu": "Menú de administrador",
+ "key.categories.navidad": "Evento de Navidad"
 }

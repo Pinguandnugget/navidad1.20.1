@@ -11,6 +11,15 @@ COMANDOS (operador)
  /navidad detener
  /navidad oleada | jefe | show        (para probar cada parte)
  /navidad reiniciar_tickets
+/navidad habilidad dash|vara|morder|invocar   (obliga a Krampus a usarla; necesitas estar en supervivencia)
+
+KRAMPUS
+ - Dash: hace estallar un totem al golpear y manda a volar unos 10 bloques.
+ - Vara: 9 s cargando; todo se pone rojo, arrastra a los jugadores y al final explota.
+ - Mordida: agarra al mas cercano 12 s y gasta 1 totem cada 1.5 s. Sin totem, muere.
+ - Invocacion: saca duendes malos.
+ Los valores se cambian en el menu de administrador, pestaña Jefe.
+ El modelo esta en tools/krampus.bbmodel; tras editarlo: python3 tools/krampus.py
  /navidad config duracion|intervalo|regalos|radio <n>
  /navidad config jefes_en_regalos true|false
  /give @s navidad:ticket_n   (ticket_z, estrella_navidad, copo_nieve)
