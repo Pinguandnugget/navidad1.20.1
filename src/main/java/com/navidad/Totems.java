@@ -12,7 +12,6 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
@@ -22,10 +21,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.registries.DeferredRegister;
@@ -139,8 +139,6 @@ public class Totems {
             case ELFO_KRAMPUS -> {
                 add(p, MobEffects.REGENERATION, 600, 2);
                 add(p, AMIGO_DUENDE.get(), 1200, 0);
-                p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(40),
-                        m -> isElf(m) && m.getTarget() == p).forEach(m -> m.setTarget(null));
             }
             case ELFO_MERCADO -> add(p, PROTECCION.get(), 100, 0);
             case SANTA_SACO -> {
@@ -200,22 +198,17 @@ public class Totems {
     }
 
     // ---------- efectos ----------
-    private static boolean isElf(Entity e) {
-        return e != null && e.getTags().contains("nav_duende");
-    }
-
     @SubscribeEvent
     public static void attack(LivingAttackEvent e) {
         if (!(e.getEntity() instanceof Player p) || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
-        if (p.hasEffect(PROTECCION.get())
-                || (p.hasEffect(AMIGO_DUENDE.get()) && isElf(e.getSource().getEntity()))) e.setCanceled(true);
+        if (p.hasEffect(PROTECCION.get())) e.setCanceled(true);
     }
 
+    /** Con el totem elfo Krampus la maldicion del duende no prende. */
     @SubscribeEvent
-    public static void target(LivingChangeTargetEvent e) {
-        if (isElf(e.getEntity()) && e.getNewTarget() != null && e.getNewTarget().hasEffect(AMIGO_DUENDE.get())) {
-            e.setCanceled(true);
-        }
+    public static void curse(MobEffectEvent.Applicable e) {
+        if (e.getEffectInstance().getEffect() == NavidadMod.MALDICION.get()
+                && e.getEntity().hasEffect(AMIGO_DUENDE.get())) e.setResult(Event.Result.DENY);
     }
 
     // ---------- escudos ----------
