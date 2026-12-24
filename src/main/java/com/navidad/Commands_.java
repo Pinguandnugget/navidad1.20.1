@@ -36,6 +36,8 @@ public class Commands_ {
                     if (d.phase == EventData.IDLE) d.center = BlockPos.containing(c.getSource().getPosition());
                     EventManager.startBoss(l);
                 })))
+                .then(literal("presentacion_jefe").executes(c -> bossIntro(c, true))
+                        .then(literal("detener").executes(c -> bossIntro(c, false))))
                 .then(literal("habilidad")
                         .then(literal("dash").executes(c -> skill(c, Krampus.DASH)))
                         .then(literal("vara").executes(c -> skill(c, Krampus.CHARGE)))
@@ -63,6 +65,23 @@ public class Commands_ {
                     Net.openMenu(c.getSource().getPlayerOrException());
                     return 1;
                 })));
+    }
+
+    /** Repite la presentacion del Krampus que haya; si no hay ninguno, lo invoca. */
+    private static int bossIntro(CommandContext<CommandSourceStack> c, boolean on) {
+        ServerLevel level = c.getSource().getServer().overworld();
+        var found = level.getEntities(NavidadMod.KRAMPUS.get(), Krampus::isAlive);
+        if (!on) {
+            found.forEach(Krampus::stopIntro);
+        } else if (found.isEmpty()) {
+            run(c, "Krampus invocado", (l, d) -> {
+                if (d.phase == EventData.IDLE) d.center = BlockPos.containing(c.getSource().getPosition());
+                EventManager.startBoss(l);
+            });
+        } else {
+            found.forEach(Krampus::startIntro);
+        }
+        return 1;
     }
 
     /** Obliga a todos los Krampus a usar una habilidad (para probar). */

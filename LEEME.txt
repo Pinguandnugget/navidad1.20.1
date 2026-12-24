@@ -13,7 +13,10 @@ COMANDOS (operador)
  /navidad reiniciar_tickets
 /navidad habilidad dash|vara|morder|invocar   (obliga a Krampus a usarla; necesitas estar en supervivencia)
 
+ /navidad presentacion_jefe      cinematica de Krampus (invoca uno si no hay; "detener" la corta)
+
 KRAMPUS
+ - Al aparecer hay una cinematica de 19 s (la ven los que esten a menos de 80 bloques).
  - Dash: hace estallar un totem al golpear y manda a volar unos 10 bloques.
  - Vara: 9 s cargando; todo se pone rojo, arrastra a los jugadores y al final explota.
  - Mordida: agarra al mas cercano 12 s y gasta 1 totem cada 1.5 s. Sin totem, muere.

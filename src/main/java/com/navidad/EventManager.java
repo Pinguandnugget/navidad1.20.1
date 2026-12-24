@@ -321,9 +321,14 @@ public class EventManager {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());
         Krampus k = NavidadMod.KRAMPUS.get().spawn(level, new BlockPos(c.getX(), y, c.getZ()), MobSpawnType.EVENT);
         if (k == null) return;
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, k.getX(), k.getY() + 1, k.getZ(), 3, 1, 1, 1, 0);
-        title(level, "KRAMPUS", "Quiere robarse la Navidad", ChatFormatting.DARK_RED);
-        sound(level, SoundEvents.WITHER_SPAWN, 0.8F);
+        k.startIntro();
+        // a los que estan demasiado lejos para ver la presentacion se les avisa
+        for (ServerPlayer p : level.players()) {
+            if (p.distanceToSqr(k) < 80 * 80) continue;
+            p.connection.send(new ClientboundSetTitleTextPacket(
+                    Component.literal("KRAMPUS").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)));
+            p.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.MASTER, 1F, 0.8F);
+        }
     }
 
     public static void onKrampusDeath(ServerLevel level) {

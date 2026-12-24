@@ -7,6 +7,8 @@ import com.navidad.Krampus;
 import com.navidad.NavidadMod;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
@@ -32,6 +34,10 @@ public class KrampusRenderer extends MobRenderer<Krampus, KrampusModel> {
 
     @Override
     public void render(Krampus e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (e.action() == Krampus.INTRO && e.deathTime == 0) {
+            intro(e, yaw, partial, pose, buffers, light);
+            return;
+        }
         super.render(e, yaw, partial, pose, buffers, light);
         if (e.action() != Krampus.CHARGE || e.deathTime > 0) return;
         float age = e.actionAge() + partial;
@@ -52,6 +58,29 @@ public class KrampusRenderer extends MobRenderer<Krampus, KrampusModel> {
             ray(out, pose.last().pose(), length, length * 0.12F, (int) (120 + 100 * power));
             pose.popPose();
         }
+        pose.popPose();
+    }
+
+    /** Primero solo los ojos en la oscuridad; despues sale del suelo. */
+    private void intro(Krampus e, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        float age = e.actionAge() + partial;
+        if (age < Krampus.RISE_FROM) {
+            if (age < 34 || (age > 48 && age < 52)) return; // se abren y parpadean
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(180 - e.getYRot()));
+            pose.scale(-1, -1, 1);
+            pose.translate(0, -1.501F, 0);
+            model.setupAnim(e, 0, 0, e.tickCount + partial, 0, 0);
+            model.renderToBuffer(pose, buffers.getBuffer(EYES), 0xF000F0, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            pose.popPose();
+            return;
+        }
+        float risen = Mth.clamp((age - Krampus.RISE_FROM) / (Krampus.RISE_TO - Krampus.RISE_FROM), 0, 1);
+        pose.pushPose();
+        pose.translate(0, -4.0F * (1 - risen), 0);
+        // un minimo de luz para que se le vea la cara de noche
+        int lit = LightTexture.pack(Math.max(LightTexture.block(light), 9), LightTexture.sky(light));
+        super.render(e, yaw, partial, pose, buffers, lit);
         pose.popPose();
     }
 
