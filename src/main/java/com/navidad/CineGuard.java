@@ -18,6 +18,10 @@ public class CineGuard {
         UNTIL.put(p.getUUID(), System.currentTimeMillis() + LENGTH_MS);
     }
 
+    public static void protect(ServerPlayer p, long millis) {
+        UNTIL.put(p.getUUID(), System.currentTimeMillis() + millis);
+    }
+
     public static void release(ServerPlayer p) {
         UNTIL.remove(p.getUUID());
     }

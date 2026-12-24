@@ -7,6 +7,9 @@ import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.level.ServerLevelAccessor;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -43,7 +46,11 @@ import java.util.UUID;
 import java.util.List;
 
 public class Krampus extends Monster {
-    public static final int NONE = 0, CHARGE = 1, GRAB = 2, BITE = 3, DASH = 4, SUMMON = 5, CLAW = 6, STAFF = 7;
+    public static final int NONE = 0, CHARGE = 1, GRAB = 2, BITE = 3, DASH = 4, SUMMON = 5, CLAW = 6, STAFF = 7, INTRO = 8;
+
+    /** Presentacion: cuando sale del suelo, cuando da el susto y cuando termina. */
+    public static final int RISE_FROM = 62, RISE_TO = 136, SCARE_AT = 266, INTRO_END = 390;
+    private static final int INTRO_RANGE = 80;
 
     /** Ticks de las animaciones (20 por segundo). */
     public static final int CHARGE_FROM = 20, CHARGE_TO = 200, CHARGE_BOOM = 204, CHARGE_END = 230;
@@ -73,6 +80,7 @@ public class Krampus extends Monster {
     private ServerPlayer victim;
     private LivingEntity meleeTarget;
     private Vec3 dashDir = Vec3.ZERO;
+    private float introYaw;
     private int dashTicks;
     private int held;
 
@@ -122,6 +130,81 @@ public class Krampus extends Monster {
 
     private boolean busy() {
         return action() != NONE;
+    }
+
+    // ---------- presentacion ----------
+    /** Empieza la presentacion: no ataca ni recibe daño, y protege a quienes la estan viendo. */
+    public void startIntro() {
+        if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
+        release(false);
+        getNavigation().stop();
+        setDeltaMovement(Vec3.ZERO);
+        List<ServerPlayer> watching = sl.getPlayers(p -> p.distanceToSqr(this) < INTRO_RANGE * INTRO_RANGE);
+        ServerPlayer front = closest(watching);
+        if (front != null) face(front.position()); // mira hacia la gente
+        introYaw = getYRot();
+        for (ServerPlayer p : watching) CineGuard.protect(p, (INTRO_END + 40) * 50L);
+        timer = 0;
+        begin(INTRO);
+    }
+
+    public void stopIntro() {
+        if (action() != INTRO) return;
+        begin(NONE);
+        for (ServerPlayer p : ((ServerLevel) level()).players()) CineGuard.release(p);
+    }
+
+    private void lightning(ServerLevel sl, double x, double z) {
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(sl);
+        if (bolt == null) return;
+        bolt.moveTo(local(x, 0, z));
+        bolt.setVisualOnly(true);
+        sl.addFreshEntity(bolt);
+    }
+
+    private void intro(ServerLevel sl, int age) {
+        setYRot(introYaw);
+        yBodyRot = introYaw;
+        yHeadRot = introYaw;
+        if (age == RISE_FROM) lightning(sl, 5, 4);
+        if (age == 98) lightning(sl, -6, 2);
+        if (age == 128) lightning(sl, 0, 6);
+        if (age == SCARE_AT + 2) lightning(sl, -4, 5);
+        if (age == 305) {
+            lightning(sl, 5, 3);
+            lightning(sl, -5, 3);
+            sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 30, 4, 0.3, 4, 0);
+        }
+        if (age >= RISE_FROM && age < RISE_TO) { // rompe el suelo al salir
+            BlockState ground = sl.getBlockState(blockPosition().below());
+            if (!ground.isAir()) {
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground),
+                        getX(), getY() + 0.1, getZ(), 25, 1.2, 0.1, 1.2, 0.15);
+            }
+            sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.1, getZ(), 6, 1.3, 0.1, 1.3, 0.01);
+        }
+        if (age >= RISE_FROM && age % 3 == 0 && (age < SCARE_AT - 20 || age > SCARE_AT + 30)) {
+            for (int i = 0; i < 8; i++) {
+                double a = i * Math.PI / 4 + age * 0.03;
+                sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                        getX() + Math.cos(a) * 2.8, getY() + 0.1, getZ() + Math.sin(a) * 2.8, 1, 0, 0.05, 0, 0.005);
+            }
+        }
+        if (age >= INTRO_END) begin(NONE);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        // en el cliente el cuerpo no gira solo estando quieto, y la camara cuenta con que mire bien
+        if (level().isClientSide && action() == INTRO) {
+            yBodyRot = yBodyRotO = yHeadRot = yHeadRotO = getYRot();
+        }
+    }
+
+    @Override
+    public boolean isPushable() {
+        return action() != INTRO && super.isPushable();
     }
 
     public boolean isHolding(Entity e) {
@@ -241,6 +324,11 @@ public class Krampus extends Monster {
         ServerLevel sl = (ServerLevel) level();
         bar.setProgress(getHealth() / getMaxHealth());
         if (!isAlive()) return;
+        if (action() == INTRO) {
+            getNavigation().stop();
+            intro(sl, actionAge());
+            return;
+        }
         if (tickCount % 4 == 0) {
             sl.sendParticles(furious() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SNOWFLAKE,
                     getX(), getY() + 1.8, getZ(), 4, 0.8, 1.4, 0.8, 0.02);
@@ -481,6 +569,7 @@ public class Krampus extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         // /kill y el vacio no se reducen
         boolean absolute = source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (!absolute && action() == INTRO) return false;
         float factor = 1F;
         if (!absolute && level().getServer() != null) {
             double health = EventData.get(level().getServer()).get("jefe_vida");

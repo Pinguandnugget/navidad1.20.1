@@ -35,6 +35,13 @@ public class KrampusModel extends ElfModel<Krampus> {
             baseTime = (e.deathTime + partial) / 20F;
             return;
         }
+        if (e.action() == Krampus.INTRO) {
+            // quieto hasta el susto; despues ruge con los brazos abiertos
+            float since = e.actionAge() + partial - Krampus.SCARE_AT;
+            base = anims.get(since < 0 ? "idle" : "summon");
+            baseTime = since < 0 ? age / 20F : since / 20F;
+            return;
+        }
         String name = switch (e.action()) {
             case Krampus.CHARGE -> "charge_staff";
             case Krampus.GRAB -> "grab_eat";
